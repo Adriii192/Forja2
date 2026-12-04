@@ -26,6 +26,9 @@ const EJ=[
  ['Elevación de piernas tumbado','nada','abdomen',['Espalda'],'Lumbar pegada al suelo.']
 ].map(([n,m,z,les,t])=>({n,m,z,les,t}));
 // por 100 g en crudo (salvo indicado): kcal, proteína, hidratos, grasa, categorías. Valores orientativos
+// imágenes: img/<índice>_0.jpg (inicio) y _1.jpg (final), de free-exercise-db (dominio público)
+EJ.forEach((e,i)=>{if(i!==10&&i!==14)e.img=i});
+const NOTA={'Remo sentado con goma':'La foto usa polea; tú haz el mismo gesto con la goma.','Peso muerto rumano':'La foto usa barra; tú con mancuernas.','Aperturas en suelo':'La foto usa banco; tú en el suelo.','Press de hombro sentado':'Apoya la espalda en una silla.','Extensión de tríceps tumbado':'La foto usa banco; puedes hacerlo en el suelo.','Remo con mancuerna apoyado':'Sirve una silla o cama estable.','Elevación de piernas tumbado':'La foto usa banco; tú en el suelo.'};
 const AL={
  cebolla:['Cebolla y pimiento',30,1,6,0.2,['verdura']],maiz:['Maíz para palomitas (sin aceite)',365,11,64,4.5,[]],chocolate:['Chocolate negro 85%',590,10,19,46,[]],
  pollo:['Pechuga de pollo',110,23,0,1.5,['pollo','carne']],pavo:['Pavo picado magro',120,22,0,3.5,['carne']],ternera:['Ternera magra',135,21,0,5.5,['carne']],
