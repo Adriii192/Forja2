@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'com.forja2.app'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'com.forja2.app'
+    minSdk 26
+    targetSdk 34
+    versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+    versionName "0.1.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
+  }
+  signingConfigs {
+    forja {
+      storeFile file('forja2.jks')
+      storePassword System.getenv('CLAVE')
+      keyAlias 'forja2'
+      keyPassword System.getenv('CLAVE')
+    }
+  }
+  buildTypes { release { signingConfig signingConfigs.forja } }
+}
