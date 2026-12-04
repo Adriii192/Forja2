@@ -16,18 +16,38 @@ const EJ=[
  ['Comba','comba','cardio',['Rodilla','Tobillo','Pierna','Muñeca'],'Saltos bajos y suaves.'],
  ['Marcha rápida en el sitio','nada','cardio',[],'Brazos activos, sin impacto.']
 ].map(([n,m,z,les,t])=>({n,m,z,les,t}));
-// por 100 g o ml: kcal, proteína, hidratos, grasa. Valores orientativos y editables
-const DESAYUNO=[
- ['Queso fresco batido 0%',250,46,8,3.5,0.2],['Avena en polvo',40,375,13,60,7],['Canela en polvo',2,250,4,80,1],
- ['Bebida vegetal',125,35,1,4,1.5],['Leche semidesnatada',125,46,3.3,4.8,1.6],['Té matcha',2,300,30,39,5]
-].map(([n,g,k,p,h,gr])=>({n,g,k,p,h,gr}));
-// nombre, ingredientes (para filtrar), preparación
+// por 100 g en crudo (salvo indicado): kcal, proteína, hidratos, grasa, categorías. Valores orientativos
+const AL={
+ pollo:['Pechuga de pollo',110,23,0,1.5,['pollo','carne']],pavo:['Pavo picado magro',120,22,0,3.5,['carne']],ternera:['Ternera magra',135,21,0,5.5,['carne']],
+ salmon:['Salmón',200,20,0,13,['pescado']],merluza:['Merluza',80,17,0,1.3,['pescado']],atun:['Atún al natural (escurrido)',110,25,0,1,['pescado']],
+ huevo:['Huevo (1 ud. ≈ 55 g)',145,12.5,1,10,['huevo']],claras:['Claras de huevo',48,11,0.7,0.2,['huevo']],tofu:['Tofu firme',125,13,2,7.5,[]],
+ arroz:['Arroz (crudo)',355,7,78,0.9,['arroz']],pasta:['Pasta integral (cruda)',350,13,66,2.5,['pasta']],patata:['Patata',77,2,17,0.1,['patata']],boniato:['Boniato',86,1.6,20,0.1,['patata']],
+ pan:['Pan integral',250,10,43,3.5,[]],avena:['Copos de avena',375,13,60,7,[]],tortitas:['Tortitas de arroz',385,8,81,3,['arroz']],
+ lentejas:['Lentejas cocidas',105,8,15,0.5,['legumbres']],garbanzos:['Garbanzos cocidos',140,8,19,2.6,['legumbres']],
+ yogur:['Yogur griego 0%',57,10,4,0.2,['lácteos']],queso:['Queso fresco batido 0%',46,8,3.5,0.2,['lácteos']],leche:['Leche semidesnatada',46,3.3,4.8,1.6,['lácteos']],bebida:['Bebida de soja sin azúcar',35,3.3,0.8,1.9,[]],
+ platano:['Plátano',90,1.1,20,0.3,['fruta']],fresas:['Fresas',33,0.7,6,0.3,['fruta']],manzana:['Manzana',52,0.3,12,0.2,['fruta']],
+ aceite:['Aceite de oliva',900,0,0,100,[]],nueces:['Nueces',660,15,7,65,['frutos secos']],aguacate:['Aguacate',160,2,2,15,[]],
+ verdura:['Verduras variadas',30,2,4,0.3,['verdura']],tomate:['Tomate',20,1,3.5,0.2,['verdura']],espinacas:['Espinacas',23,3,1.5,0.4,['verdura']]
+};
+// comida: d desayuno, a almuerzo, m merienda, c cena. ingredientes: [alimento, gramos base, papel p/h/g/v (v = cantidad fija)]
+const R=(t,n,ic,i,pasos)=>({t,n,ic,i,pasos});
 const RECETAS=[
- ['Pollo con arroz y verduras',['pollo','arroz','verdura'],'Plancha el pollo y saltea la verdura.'],
- ['Tortilla de espinacas con patata',['huevo','patata','verdura'],'Patata al microondas y cuajar con espinacas.'],
- ['Ensalada de lentejas y atún',['legumbres','pescado','verdura'],'Lentejas cocidas, atún, tomate y aceite.'],
- ['Salmón al horno con boniato',['pescado','patata','verdura'],'20 minutos a 200 °C.'],
- ['Pasta integral con pavo',['pasta','carne','verdura'],'Pavo picado con tomate triturado.'],
- ['Yogur griego con fruta y nueces',['lácteos','fruta','frutos secos'],'Mezclar y listo.'],
- ['Garbanzos salteados con huevo',['legumbres','huevo','verdura'],'Saltear con pimentón.']
+ R('d','Gachas de avena con yogur','🥣',[['yogur',200,'p'],['avena',50,'h'],['nueces',15,'g']],['Calienta la avena con agua 2 minutos en el microondas.','Deja templar y mezcla con el yogur.','Añade las nueces troceadas y canela si te gusta.']),
+ R('d','Tostadas con huevos revueltos','🍳',[['claras',150,'p'],['pan',80,'h'],['huevo',55,'g'],['tomate',80,'v']],['Bate el huevo con las claras.','Cuaja a fuego suave en sartén antiadherente.','Sirve sobre el pan tostado con el tomate.']),
+ R('d','Tostada de aguacate y pavo','🥑',[['pavo',100,'p'],['pan',80,'h'],['aguacate',60,'g'],['tomate',80,'v']],['Cocina el pavo picado en la sartén con especias.','Tuesta el pan y chafa el aguacate encima.','Añade el pavo y el tomate.']),
+ R('d','Bol de queso batido y plátano','🍌',[['queso',250,'p'],['platano',100,'h'],['nueces',15,'g']],['Pon el queso en un bol.','Corta el plátano por encima.','Termina con las nueces.']),
+ R('a','Pollo con arroz y verduras','🍗',[['pollo',150,'p'],['arroz',70,'h'],['aceite',10,'g'],['verdura',200,'v']],['Cuece el arroz unos 18 minutos.','Haz el pollo a la plancha con la mitad del aceite hasta que no quede rosado.','Saltea la verdura con el resto y junta todo.']),
+ R('a','Pasta integral con pavo y tomate','🍝',[['pavo',150,'p'],['pasta',75,'h'],['aceite',10,'g'],['tomate',200,'v']],['Cuece la pasta según el paquete.','Dora el pavo con el aceite.','Añade el tomate triturado, 10 minutos, y mezcla.']),
+ R('a','Lentejas con atún','🥗',[['atun',100,'p'],['lentejas',220,'h'],['aceite',12,'g'],['verdura',150,'v']],['Enjuaga las lentejas cocidas.','Pica la verdura.','Mezcla con el atún y aliña con aceite y vinagre.']),
+ R('a','Ternera con patata y ensalada','🥩',[['ternera',150,'p'],['patata',300,'h'],['aceite',10,'g'],['verdura',150,'v']],['Haz la patata troceada 8 minutos al microondas, tapada.','Cocina la ternera a la plancha.','Acompaña con ensalada aliñada.']),
+ R('a','Garbanzos salteados con tofu','🫘',[['tofu',180,'p'],['garbanzos',180,'h'],['aceite',8,'g'],['espinacas',150,'v']],['Dora el tofu en dados.','Añade garbanzos y pimentón.','Incorpora las espinacas hasta que reduzcan.']),
+ R('m','Yogur con fresas y nueces','🍓',[['yogur',170,'p'],['fresas',150,'h'],['nueces',12,'g']],['Lava y corta las fresas.','Mezcla con el yogur y las nueces.']),
+ R('m','Tortitas de arroz con atún','🍘',[['atun',70,'p'],['tortitas',30,'h'],['aguacate',40,'g']],['Chafa el aguacate sobre las tortitas.','Pon el atún encima.']),
+ R('m','Batido de soja, avena y manzana','🥤',[['bebida',300,'p'],['manzana',120,'h'],['avena',25,'h'],['nueces',10,'g']],['Trocea la manzana.','Tritura todo hasta que quede fino.']),
+ R('m','Sándwich de pavo','🥪',[['pavo',80,'p'],['pan',60,'h'],['aguacate',30,'g'],['tomate',60,'v']],['Cocina el pavo a la plancha.','Monta el sándwich con aguacate y tomate.']),
+ R('c','Merluza al horno con patata','🐟',[['merluza',180,'p'],['patata',220,'h'],['aceite',12,'g'],['verdura',200,'v']],['Corta la patata fina y hornea 15 minutos a 200 °C.','Pon encima la merluza y la verdura con el aceite.','Hornea 12 minutos más.']),
+ R('c','Salmón con boniato y espinacas','🍣',[['salmon',140,'p'],['boniato',200,'h'],['aceite',5,'g'],['espinacas',150,'v']],['Hornea el boniato en dados 25 minutos a 200 °C.','Haz el salmón a la plancha, 4 minutos por lado.','Saltea las espinacas con el aceite.']),
+ R('c','Tortilla de espinacas con pan','🥚',[['claras',180,'p'],['pan',60,'h'],['huevo',110,'g'],['espinacas',150,'v']],['Saltea las espinacas.','Añade huevos y claras batidos.','Cuaja por ambos lados y sirve con pan.']),
+ R('c','Wok de pollo y verduras con arroz','🥡',[['pollo',150,'p'],['arroz',55,'h'],['aceite',10,'g'],['verdura',250,'v']],['Cuece el arroz.','Saltea el pollo en tiras a fuego fuerte.','Añade verdura y un chorrito de soja, y mezcla con el arroz.']),
+ R('c','Tofu al pimentón con boniato','🍠',[['tofu',200,'p'],['boniato',220,'h'],['aceite',8,'g'],['verdura',200,'v']],['Hornea el boniato 25 minutos.','Dora el tofu con pimentón.','Saltea la verdura.'])
 ];

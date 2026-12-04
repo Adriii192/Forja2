@@ -1,7 +1,8 @@
 const BASE={ok:false,nombre:'',sexo:'Masculino',edad:30,altura:170,peso:70,objetivo:70,cuerpo:[],metas:[],nivel:'Principiante',lesiones:[],dias:3,min:45,
  material:['mancuernas','comba','goma'],barra:2,discos:[{kg:1.25,n:4},{kg:2.5,n:0}],gomas:'Una dura y una de tela (suave)',otro:'',
- evita:[],desayuno:DESAYUNO,fotos:[],ayunos:[],historial:[],pesos:[],colores:{fondo:'#141414',tarjeta:'#242426',acento:'#ccff44',texto:'#ffffff'}};
+ evita:[],desayuno:[],propio:null,cambio:{},fotos:[],ayunos:[],historial:[],pesos:[],colores:{fondo:'#141414',tarjeta:'#242426',acento:'#ccff44',texto:'#ffffff'}};
 let S=BASE;try{S={...BASE,...JSON.parse(localStorage.forja2||'{}')}}catch(e){}
+if(S.propio===null&&S.desayuno[0]?.n==='Queso fresco batido 0%')S.propio=false;
 let vista='hoy',paso=0,tiempo=null,reloj=null,resta=0;
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -87,19 +88,29 @@ function rutina(min){
  return{circuito,series,reps,lista,cardio:reserva&&car?{e:car,min:reserva}:null}
 }
 const ultimo=n=>{for(let i=S.historial.length-1;i>=0;i--){const x=S.historial[i].ej.find(e=>e.n===n);if(x&&x.kg)return x.kg}return''};
+const ZONA={piernas:['🦵','#ffa24c'],pecho:['🛡️','#ff5d8f'],espalda:['🦅','#4fd1ff'],hombros:['🗿','#b48cff'],brazos:['💪','#ccff44'],abdomen:['🔥','#ffd43b'],cardio:['⚡','#37e6a0']};
+const FRASES=['Hoy sumas, aunque sean 10 minutos.','La constancia gana a la perfección.','Tu yo de mañana te lo va a agradecer.','Una serie más cerca de tu meta.','Empieza suave y termina orgulloso.','No hace falta ganas, hace falta empezar.'];
+let hechas={},total=0;
+function racha(){const sem=i=>S.historial.some(h=>{const e=(Date.now()-new Date(h.f))/6048e5;return e>=i&&e<i+1});let i=sem(0)?0:1,n=0;while(sem(i)){n++;i++}return n}
+function pone(t){tiempo=t;hechas={};render()}
+function serie(b,id,desc){hechas[id]=!hechas[id];b.classList.toggle('on',hechas[id]);b.closest('.ej').classList.toggle('fin',[...b.parentNode.children].every(x=>x.classList.contains('on')));avance();if(hechas[id]){navigator.vibrate&&navigator.vibrate(30);descanso(desc)}}
+function avance(){const n=Object.values(hechas).filter(Boolean).length,p=total?Math.round(n/total*100):0;$('#av').style.width=p+'%';$('#avt').textContent=p===100?'¡Completado! 🎉':p>=50?`${p}% · ¡ya queda menos!`:`${p}% completado`}
 function hoyV(){
- const t=tiempo||S.min,r=rutina(t),semana=S.historial.filter(h=>Date.now()-new Date(h.f)<6048e5).length;
- return `<h1>Hola, ${esc(S.nombre||'atleta')}</h1><small>${semana} de ${S.dias} entrenos en los últimos 7 días</small>
- <h2>¿Cuánto tiempo tienes hoy?</h2>${[10,15,20,30,45,60,75,90].map(m=>`<button class="${t===m?'on':''}" onclick="tiempo=${m};render()">${m} min</button>`).join('')}
- <input type="number" min="8" max="150" placeholder="Otros minutos" onchange="tiempo=Math.max(8,Math.min(150,+this.value||S.min));render()">
- <div class="c">3 min de calentamiento. ${r.circuito?`<b>Circuito:</b> un ejercicio tras otro, ${r.series} vueltas, 60 s entre vueltas.`:`<b>Series normales:</b> 90 s de descanso.`}</div>
- ${r.lista.map((e,i)=>`<div class="c"><b>${e.n}</b><br>${r.series} × ${r.reps}<br><small>${e.t}</small>${e.m==='mancuernas'?`<select id="k${i}"><option value="">Peso usado (kg)</option>${[...new Set([...pesos(2),...pesos(1)])].sort((a,b)=>a-b).map(p=>`<option ${p===ultimo(e.n)?'selected':''}>${p}</option>`).join('')}</select>`:''}</div>`).join('')}
- ${r.cardio?`<div class="c"><b>${r.cardio.e.n}</b><br>${r.cardio.min} min a intervalos (30 s activo, 30 s suave)</div>`:''}
- <p class="s">Si algo duele, para ese ejercicio.</p>
- <div class="f"><button onclick="descanso(60)">Descanso 60 s</button><button onclick="descanso(90)">90 s</button></div><h2 id="t"></h2>
- <button class="p" onclick="termina()">Terminar entrenamiento</button>`}
-function descanso(s){clearInterval(reloj);const fin=Date.now()+s*1000;const f=()=>{resta=Math.max(0,Math.ceil((fin-Date.now())/1000));if($('#t'))$('#t').textContent=resta?resta+' s':'¡Vamos!';if(!resta){clearInterval(reloj);navigator.vibrate&&navigator.vibrate(400)}};f();reloj=setInterval(f,250)}
-function termina(){const t=tiempo||S.min,r=rutina(t);S.historial.push({f:new Date().toISOString(),min:t,ej:r.lista.map((e,i)=>({n:e.n,kg:+($('#k'+i)?.value||0)}))});tiempo=null;vista='progreso';guarda();render()}
+ const t=tiempo||S.min,r=rutina(t),semana=S.historial.filter(h=>Date.now()-new Date(h.f)<6048e5).length,pc=Math.min(100,semana/S.dias*100);
+ const lista=r.cardio?[...r.lista,r.cardio.e]:r.lista;total=r.lista.length*r.series+(r.cardio?1:0);
+ return `<div class="heroe"><div><small>Hola, ${esc(S.nombre||'atleta')} 👋</small><h1>${FRASES[(new Date().getDate()+S.historial.length)%FRASES.length]}</h1><span class="chip">🔥 ${racha()} semanas seguidas</span><span class="chip">🏅 ${S.historial.length} entrenos</span></div><div class="aro" style="--p:${pc}"><b>${semana}/${S.dias}</b><small>semana</small></div></div>
+ <h2>⏱️ ¿Cuánto tiempo tienes?</h2><div class="tira">${[10,15,20,30,45,60,75,90].map(m=>`<button class="${t===m?'on':''}" onclick="pone(${m})"><b>${m}</b><small>min</small></button>`).join('')}</div>
+ <input type="number" min="8" max="150" placeholder="Otros minutos" onchange="pone(Math.max(8,Math.min(150,+this.value||S.min)))">
+ <div class="modo"><i>${r.circuito?'🌀':'🏋️'}</i><div><b>${r.circuito?'Circuito exprés':'Sesión completa'}</b><small>3 min de calentamiento · ${r.circuito?`${r.series} vueltas`:`${r.series} series por ejercicio`}</small></div></div>
+ <div class="barra"><div id="av" style="width:0"></div></div><small id="avt">Toca cada serie al terminarla</small>
+ ${lista.map((e,i)=>{const car=r.cardio&&i===r.lista.length,z=ZONA[e.z];return `<div class="ej" style="--z:${z[1]};animation-delay:${i*70}ms"><div class="cab"><i>${z[0]}</i><div><b>${e.n}</b><small>${e.z} · ${car?r.cardio.min+' min, 30 s fuerte y 30 s suave':r.series+' × '+r.reps}</small></div></div><p class="s">${e.t}</p>
+ <div class="series">${Array.from({length:car?1:r.series},(_,j)=>`<button class="${hechas[i+'-'+j]?'on':''}" onclick="serie(this,'${i}-${j}',${r.circuito?(i===r.lista.length-1?60:20):90})">${car?'✓':j+1}</button>`).join('')}</div>
+ ${!car&&e.m==='mancuernas'?`<select id="k${i}"><option value="">Peso usado (kg)</option>${[...new Set([...pesos(2),...pesos(1)])].sort((a,b)=>a-b).map(p=>`<option ${p===ultimo(e.n)?'selected':''}>${p}</option>`).join('')}</select>`:''}</div>`}).join('')}
+ <p class="s">Si algo duele, para ese ejercicio.</p><div id="t" onclick="clearInterval(reloj);this.textContent=''"></div>
+ <button class="p" onclick="termina()">Terminar entrenamiento 🏁</button>`}
+function fiesta(){for(let i=0;i<60;i++){const e=document.createElement('span');e.className='confeti';e.textContent=['🎉','💪','⭐','🔥'][i%4];e.style.left=Math.random()*95+'%';e.style.animationDelay=Math.random()*.7+'s';document.body.append(e);setTimeout(()=>e.remove(),3200)}}
+function descanso(s){clearInterval(reloj);const fin=Date.now()+s*1000;const f=()=>{resta=Math.max(0,Math.ceil((fin-Date.now())/1000));if($('#t'))$('#t').textContent=resta?'😮‍💨 Descanso '+resta+' s':'¡Vamos! 💥';if(!resta){clearInterval(reloj);navigator.vibrate&&navigator.vibrate(400)}};f();reloj=setInterval(f,250)}
+function termina(){const t=tiempo||S.min,r=rutina(t);S.historial.push({f:new Date().toISOString(),min:t,ej:r.lista.map((e,i)=>({n:e.n,kg:+($('#k'+i)?.value||0)}))});tiempo=null;hechas={};clearInterval(reloj);vista='progreso';guarda();render();scrollTo(0,0);fiesta()}
 
 /* nutrición */
 function metas(){
@@ -109,22 +120,46 @@ function metas(){
  const k=Math.max(tmb,gasto*(g&&p?.9:p?.82:g?1.08:1));
  const pr=Math.round(1.8*Math.min(S.peso,S.objetivo||S.peso)),gr=Math.round(k*.28/9);
  return{k:Math.round(k),p:pr,gr,h:Math.max(0,Math.round((k-pr*4-gr*9)/4))}}
-const suma=()=>S.desayuno.reduce((a,x)=>{for(const c of ['k','p','h','gr'])a[c]+=x[c]*x.g/100;return a},{k:0,p:0,h:0,gr:0});
-const fila=m=>`${Math.round(m.k)} kcal · P ${Math.round(m.p)} g · H ${Math.round(m.h)} g · G ${Math.round(m.gr)} g`;
+const CERO=()=>({k:0,p:0,h:0,gr:0});
+const mas=(a,x,g)=>{a.k+=x[0]*g/100;a.p+=x[1]*g/100;a.h+=x[2]*g/100;a.gr+=x[3]*g/100;return a};
+const suma=()=>S.desayuno.reduce((a,x)=>mas(a,[x.k,x.p,x.h,x.gr],x.g),CERO());
+const fila=m=>`${Math.round(m.k)} kcal · P ${Math.round(m.p)} · H ${Math.round(m.h)} · G ${Math.round(m.gr)}`;
+const apta=r=>!r.i.some(([a])=>AL[a][5].some(c=>S.evita.includes(c)));
+/* ajusta los gramos de proteína, hidratos y grasa para acercarse al objetivo de la comida */
+function ajusta(r,obj){const f={p:1,h:1,g:1},lim={p:[.5,2.2],h:[.3,2.8],g:[0,2.5]},clave={p:'p',h:'h',g:'gr'},col={p:1,h:2,g:3};
+ for(let n=0;n<40;n++)for(const q of ['p','h','g']){let resto=0,prop=0;for(const [a,g,t] of r.i){const v=AL[a][col[q]+1]*g/100;if(t===q)prop+=v;else resto+=v*(f[t]??1)}if(prop)f[q]=Math.max(lim[q][0],Math.min(lim[q][1],(obj[clave[q]]-resto)/prop))}
+ const ing=r.i.map(([a,g,t])=>[a,Math.round(g*(f[t]??1)/5)*5]).filter(x=>x[1]);
+ return{ing,m:ing.reduce((m,[a,g])=>mas(m,AL[a].slice(1,5),g),CERO())}}
+let dia=0,abierta={};
+const fecha=d=>{const x=new Date();x.setDate(x.getDate()+d);return x.toLocaleDateString('sv')};
+function plan(d){
+ const f=fecha(d),ay=S.ayunos.includes(f),obj=metas(),propio=S.desayuno.length&&S.propio!==false;
+ let huecos=[['d','Desayuno',.25],['a','Comida',.35],['m','Merienda',.15],['c','Cena',.25]];
+ if(ay||propio)huecos=huecos.slice(1);
+ const resto={...obj};if(propio&&!ay){const x=suma();for(const c in resto)resto[c]=Math.max(0,resto[c]-x[c])}
+ const tot=huecos.reduce((a,h)=>a+h[2],0),n=Math.floor(new Date(f+'T12:00')/864e5);
+ const comidas=huecos.map(([t,nombre,peso])=>{const ops=RECETAS.filter(r=>r.t===t&&apta(r));if(!ops.length)return{t,nombre};const r=ops[(n+(S.cambio[f+t]||0))%ops.length],o={};for(const c in resto)o[c]=resto[c]*peso/tot;return{t,nombre,r,...ajusta(r,o)}});
+ return{f,ay,propio,obj,comidas}}
+function otra(k){S.cambio={...S.cambio,[k]:(S.cambio[k]||0)+1};guarda();render()}
 function comida(){
- if(S.edad<18)return'<h1>Comida</h1><div class="c">Las cifras de dieta son solo para adultos. Consulta con un médico o dietista.</div>';
- const m=metas(),ay=S.ayunos.includes(hoy()),d=suma(),q={};for(const c in m)q[c]=Math.max(0,m[c]-(ay?0:d[c]));
- const n=ay?2:3;for(const c in q)q[c]/=n;
- return `<h1>Comida</h1><div class="c"><b>Objetivo diario</b><br>${fila(m)}<br><small>Estimación orientativa, no sustituye a un dietista.</small></div>
- <button class="p" onclick="marca('ayunos',hoy())">${ay?'Quitar ayuno de hoy':'Hoy ayuno (sin desayuno)'}</button>
- <div class="c">${ay?'Hoy haces 2 comidas':'Además del desayuno, 3 comidas'} de unos:<br><b>${fila(q)}</b></div>
- <h2>Mi desayuno</h2><div class="c">${fila(d)}<br><small>Gramos o ml aproximados. Corrige los valores por 100 con tu etiqueta.</small></div>
+ if(S.edad<18)return'<h1>Comida</h1><div class="c">Las dietas con cifras son solo para adultos. Consulta con un médico o dietista.</div>';
+ const P=plan(dia),total=P.comidas.reduce((a,c)=>{if(c.m)for(const k in a)a[k]+=c.m[k];return a},P.propio&&!P.ay?suma():CERO());
+ const lejos=Math.abs(total.k-P.obj.k)>P.obj.k*.1||total.p<P.obj.p*.9;
+ return `<h1>🥗 Tu dieta</h1><div class="tira">${[0,1,2,3,4,5,6].map(d=>{const x=new Date(fecha(d)+'T12:00');return `<button class="${dia===d?'on':''}" onclick="dia=${d};render()"><small>${d?x.toLocaleDateString('es',{weekday:'short'}):'Hoy'}</small><b>${x.getDate()}</b></button>`}).join('')}</div>
+ <div class="heroe"><div><small>Objetivo del día</small><h1>${P.obj.k} kcal</h1><small>Este menú: ${fila(total)}</small></div></div>
+ <div class="macros">${[['Proteína','p','#ff5d8f'],['Hidratos','h','#ffd43b'],['Grasa','gr','#4fd1ff']].map(([n,k,c])=>`<div>${n}<b>${Math.round(total[k])}/${P.obj[k]} g</b><div class="barra"><div style="width:${Math.min(100,total[k]/P.obj[k]*100)}%;background:${c}"></div></div></div>`).join('')}</div>
+ ${lejos?'<div class="c">⚠️ Con los alimentos que has quitado o tu desayuno, este menú se aleja del objetivo. Prueba «Cambiar plato».</div>':''}
+ <button onclick="marca('ayunos','${P.f}')">${P.ay?'🍽️ Quitar ayuno':'⏳ Ayuno este día (sin desayuno)'}</button>
+ ${P.propio&&!P.ay?`<div class="ej" style="--z:#ffd43b"><div class="cab"><i>☀️</i><div><b>Mi desayuno</b><small>${fila(suma())}</small></div></div><ul>${S.desayuno.map(x=>`<li>${esc(x.n)}: <b>${x.g} g</b></li>`).join('')}</ul></div>`:''}
+ ${P.comidas.map(c=>c.r?`<details class="ej" style="--z:${{d:'#ffd43b',a:'#ccff44',m:'#ff5d8f',c:'#b48cff'}[c.t]}" ${abierta[P.f+c.t]?'open':''} ontoggle="abierta['${P.f+c.t}']=this.open"><summary class="cab"><i>${c.r.ic}</i><div><small>${c.nombre}</small><b>${c.r.n}</b><small>${fila(c.m)}</small></div></summary><h3>Pesa</h3><ul>${c.ing.map(([a,g])=>`<li>${AL[a][0]}: <b>${g} g</b></li>`).join('')}</ul><h3>Preparación</h3><ol>${c.r.pasos.map(p=>`<li>${p}</li>`).join('')}</ol><button onclick="otra('${P.f+c.t}')">🔄 Cambiar plato</button></details>`:`<div class="c">${c.nombre}: ninguna receta encaja con lo que has quitado.</div>`).join('')}
+ <p class="s">Cantidades en crudo salvo que se indique. Valores orientativos: no sustituye a un dietista. Si tienes alergias, revisa las etiquetas.</p>
+ <h2>☀️ Desayuno propio (opcional)</h2><p class="s">${S.desayuno.length?'':'Si siempre desayunas lo mismo, añade aquí tus alimentos. Si no, te proponemos uno cada día.'}</p>
+ ${S.desayuno.length?`<button class="${S.propio!==false?'on':''}" onclick="S.propio=true;guarda();render()">Usar el mío</button><button class="${S.propio===false?'on':''}" onclick="S.propio=false;guarda();render()">Proponme desayunos</button><button onclick="if(confirm('¿Vaciar el desayuno propio?')){S.desayuno=[];guarda();render()}">Vaciar</button>`:''}
  ${S.desayuno.map((x,i)=>`<details class="c"><summary>${esc(x.n)} · ${x.g} g</summary>${[['n','Nombre'],['g','Cantidad (g/ml)'],['k','kcal por 100'],['p','Proteína por 100'],['h','Hidratos por 100'],['gr','Grasa por 100']].map(([c,l])=>`<small>${l}</small><input value="${esc(x[c])}" ${c==='n'?'':'type="number" step="any"'} onchange="al(${i},'${c}',this.value)">`).join('')}<button onclick="S.desayuno.splice(${i},1);guarda();render()">Borrar</button></details>`).join('')}
- <button onclick="S.desayuno.push({n:'Nuevo alimento',g:100,k:0,p:0,h:0,gr:0});guarda();render()">+ Alimento</button>
- <h2>Fotos de etiquetas</h2><input type="file" accept="image/*" onchange="foto(this.files[0])">
+ <button onclick="S.desayuno=[...S.desayuno,{n:'Nuevo alimento',g:100,k:0,p:0,h:0,gr:0}];guarda();render()">+ Alimento</button>
+ <h2>📷 Fotos de etiquetas</h2><input type="file" accept="image/*" onchange="foto(this.files[0])">
  ${S.fotos.map((f,i)=>`<div class="c"><img src="${f}" alt="Etiqueta"><button onclick="S.fotos.splice(${i},1);guarda();render()">Borrar</button></div>`).join('')}
- <h2>Recetas para ti</h2>${RECETAS.filter(r=>!r[1].some(i=>S.evita.includes(i))).map(r=>`<div class="c"><b>${r[0]}</b><br><small>${r[1].join(', ')}. ${r[2]}</small></div>`).join('')||'<p>Ninguna receta encaja todavía.</p>'}
- <h2>No quiero comer</h2>${evita()}`}
+ <h2>🚫 No quiero comer</h2>${evita()}`}
 function al(i,c,v){S.desayuno=S.desayuno.map((x,j)=>j===i?{...x,[c]:c==='n'?v:+v||0}:x);guarda();render()}
 function foto(f){if(!f)return;const im=new Image();im.onload=()=>{const e=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*e;c.height=im.height*e;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.fotos=[...S.fotos,c.toDataURL('image/jpeg',.7)];guarda();render()};im.src=URL.createObjectURL(f)}
 
@@ -142,6 +177,6 @@ function render(){
  if(!S.ok){const nuevo=visto!==paso;visto=paso;$('#n').innerHTML='';
   $('#m').innerHTML=`<header>${paso?'<button class="atr" onclick="mueve(-1)" aria-label="Atrás">‹</button>':''}<div class="barra"><div style="width:${paso/(PASOS.length-1)*100}%"></div></div></header><section class="${nuevo?dir:''}">${PASOS[paso]()}</section><footer><button class="p" onclick="mueve(1)">${paso===PASOS.length-1?'Crear mi plan 🚀':paso?'Continuar':'Empezar'}</button></footer>`;
   activaRuedas();return}
- $('#m').innerHTML=`<section class="${visto!==vista?'der':''}">${{hoy:hoyV,comida,progreso,ajustes}[vista]()}</section>`;visto=vista;
+ $('#m').innerHTML=`<section class="${visto!==vista?'der entra':''}">${{hoy:hoyV,comida,progreso,ajustes}[vista]()}</section>`;visto=vista;
  $('#n').innerHTML=[['hoy','🏋️','Entreno'],['comida','🥗','Comida'],['progreso','📈','Progreso'],['ajustes','⚙️','Ajustes']].map(([v,i,t])=>`<button class="${vista===v?'on':''}" onclick="vista='${v}';render();scrollTo(0,0)"><i>${i}</i>${t}</button>`).join('')}
 pinta();render();

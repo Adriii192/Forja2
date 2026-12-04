@@ -34,5 +34,16 @@ svg.cuerpo{width:80px;height:130px;flex:none;stroke-width:1}
 .rueda div.cerca{opacity:.65;font-size:30px}.rueda div.sel{opacity:1;font-size:42px;font-weight:800}
 .hola{text-align:center;padding-top:60px}.hola span{color:var(--acento)}.logo{font-size:96px;animation:bote 1.8s ease-in-out infinite}@keyframes bote{50%{transform:translateY(-18px) rotate(-8deg)}}
 .c{border-left:4px solid var(--acento)}h1{letter-spacing:-.5px}nav{z-index:2}nav i{display:block;font-style:normal;font-size:22px}nav button{border:0;padding:8px 0;font-size:13px}
+
+.heroe{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--acento) 35%,var(--tarjeta)),color-mix(in srgb,#b48cff 35%,var(--tarjeta)));border-radius:28px;padding:18px;margin:6px 0}.heroe>div:first-child{flex:1}.heroe h1{margin:6px 0 10px;font-size:23px}.heroe small{opacity:.9}
+.chip{display:inline-block;background:#0006;border-radius:20px;padding:5px 10px;font-size:13px;margin:2px 4px 2px 0}
+.aro{width:92px;height:92px;flex:none;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(var(--tarjeta) 57%,transparent 59%),conic-gradient(var(--acento) calc(var(--p)*1%),#0006 0)}.aro b{font-size:22px}
+.tira{display:flex;gap:6px;overflow-x:auto;padding:4px 0;scrollbar-width:none}.tira button{flex:0 0 62px;padding:10px 0;margin:0;border-radius:20px}.tira b,.tira small{display:block}.tira b{font-size:20px}.tira button.on{background:var(--acento);color:#111}
+.modo,.cab{display:flex;gap:12px;align-items:center}.modo{margin:10px 0 16px}.modo i,.cab i{font-style:normal;font-size:28px;width:52px;height:52px;display:grid;place-items:center;border-radius:18px;background:color-mix(in srgb,var(--z,var(--acento)) 30%,transparent);flex:none}.cab small,.modo small{display:block}.cab small::first-letter{text-transform:uppercase}.cab b{font-size:17px}
+.ej{display:block;background:linear-gradient(135deg,color-mix(in srgb,var(--z) 22%,var(--tarjeta)),var(--tarjeta) 70%);border:1px solid color-mix(in srgb,var(--z) 45%,transparent);border-radius:24px;padding:14px;margin:12px 0}.entra .ej{animation:sube .4s backwards}@keyframes sube{from{opacity:0;transform:translateY(30px)}}
+.ej.fin{box-shadow:0 0 22px color-mix(in srgb,var(--z) 60%,transparent)}.series button{width:48px;height:48px;padding:0;border-radius:50%;border-color:var(--z);background:transparent;font-weight:700}.series button.on{background:var(--z);color:#111}
+#t:not(:empty){position:fixed;bottom:80px;left:16px;right:16px;z-index:3;background:var(--acento);color:#111;font-weight:800;font-size:22px;text-align:center;padding:14px;border-radius:30px}
+.macros{display:flex;gap:8px;font-size:13px}.macros>div{flex:1;background:var(--tarjeta);border-radius:18px;padding:10px}.macros b{display:block;margin:4px 0}.macros .barra,section>.barra{flex:none}li{margin:5px 0}
+.confeti{position:fixed;top:-40px;font-size:26px;z-index:9;pointer-events:none;animation:cae 2.2s ease-in forwards}@keyframes cae{to{transform:translateY(110vh) rotate(500deg)}}
 </style></head><body><main id="m"></main><nav id="n"></nav>
 <script src="datos.js"></script><script src="app.js"></script></body></html>
