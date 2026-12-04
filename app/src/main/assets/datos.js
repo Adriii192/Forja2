@@ -15,9 +15,19 @@ const EJ=[
  ['Plancha sobre antebrazos','nada','abdomen',['Hombro'],'Cuerpo recto. Cada repetición son 3 segundos.'],
  ['Comba','comba','cardio',['Rodilla','Tobillo','Pierna','Muñeca'],'Saltos bajos y suaves.'],
  ['Marcha rápida en el sitio','nada','cardio',[],'Brazos activos, sin impacto.']
+
+ ,['Zancada hacia atrás','nada','piernas',['Rodilla','Pierna','Tobillo'],'Paso largo atrás, tronco recto. Repeticiones por pierna.'],
+ ['Peso muerto rumano','mancuernas','piernas',['Espalda'],'Cadera atrás, espalda recta, mancuernas pegadas.'],
+ ['Aperturas en suelo','mancuernas','pecho',['Hombro'],'Brazos algo flexionados, abre y cierra.'],
+ ['Apertura de goma al pecho','goma','espalda',[],'Brazos estirados, separa la goma.'],
+ ['Press de hombro con goma','goma','hombros',['Hombro'],'Pisa la goma y empuja arriba.'],
+ ['Curl martillo','mancuernas','brazos',['Muñeca'],'Palmas enfrentadas.'],
+ ['Fondos en silla','nada','brazos',['Hombro','Muñeca'],'Silla estable, baja poco a poco.'],
+ ['Elevación de piernas tumbado','nada','abdomen',['Espalda'],'Lumbar pegada al suelo.']
 ].map(([n,m,z,les,t])=>({n,m,z,les,t}));
 // por 100 g en crudo (salvo indicado): kcal, proteína, hidratos, grasa, categorías. Valores orientativos
 const AL={
+ cebolla:['Cebolla y pimiento',30,1,6,0.2,['verdura']],maiz:['Maíz para palomitas (sin aceite)',365,11,64,4.5,[]],chocolate:['Chocolate negro 85%',590,10,19,46,[]],
  pollo:['Pechuga de pollo',110,23,0,1.5,['pollo','carne']],pavo:['Pavo picado magro',120,22,0,3.5,['carne']],ternera:['Ternera magra',135,21,0,5.5,['carne']],
  salmon:['Salmón',200,20,0,13,['pescado']],merluza:['Merluza',80,17,0,1.3,['pescado']],atun:['Atún al natural (escurrido)',110,25,0,1,['pescado']],
  huevo:['Huevo (1 ud. ≈ 55 g)',145,12.5,1,10,['huevo']],claras:['Claras de huevo',48,11,0.7,0.2,['huevo']],tofu:['Tofu firme',125,13,2,7.5,[]],
@@ -49,5 +59,19 @@ const RECETAS=[
  R('c','Salmón con boniato y espinacas','🍣',[['salmon',140,'p'],['boniato',200,'h'],['aceite',5,'g'],['espinacas',150,'v']],['Hornea el boniato en dados 25 minutos a 200 °C.','Haz el salmón a la plancha, 4 minutos por lado.','Saltea las espinacas con el aceite.']),
  R('c','Tortilla de espinacas con pan','🥚',[['claras',180,'p'],['pan',60,'h'],['huevo',110,'g'],['espinacas',150,'v']],['Saltea las espinacas.','Añade huevos y claras batidos.','Cuaja por ambos lados y sirve con pan.']),
  R('c','Wok de pollo y verduras con arroz','🥡',[['pollo',150,'p'],['arroz',55,'h'],['aceite',10,'g'],['verdura',250,'v']],['Cuece el arroz.','Saltea el pollo en tiras a fuego fuerte.','Añade verdura y un chorrito de soja, y mezcla con el arroz.']),
- R('c','Tofu al pimentón con boniato','🍠',[['tofu',200,'p'],['boniato',220,'h'],['aceite',8,'g'],['verdura',200,'v']],['Hornea el boniato 25 minutos.','Dora el tofu con pimentón.','Saltea la verdura.'])
+ R('c','Tofu al pimentón con boniato','🍠',[['tofu',200,'p'],['boniato',220,'h'],['aceite',8,'g'],['verdura',200,'v']],['Hornea el boniato 25 minutos.','Dora el tofu con pimentón.','Saltea la verdura.']),
+ R('m','Palomitas caseras con yogur proteico','🍿',[['yogur',150,'p'],['maiz',35,'h'],['chocolate',10,'g']],['Haz el maíz tapado en el microondas o en olla, sin aceite.','Sazona con canela o pimentón.','Toma el yogur aparte con el chocolate rallado.']),
+ R('m','Queso batido con chocolate y fresas','🍫',[['queso',200,'p'],['fresas',120,'h'],['chocolate',15,'g']],['Ralla el chocolate sobre el queso.','Añade las fresas.']),
+ R('d','Tortitas de avena y claras','🥞',[['claras',150,'p'],['avena',60,'h'],['chocolate',12,'g']],['Tritura claras, avena y canela.','Haz tortitas en sartén antiadherente.','Funde el chocolate por encima.']),
+ R('a','Pollo al curry cremoso con arroz','🍛',[['pollo',150,'p'],['queso',80,'v'],['arroz',60,'h'],['aceite',8,'g'],['cebolla',120,'v']],['Cuece el arroz.','Pocha la cebolla, dora el pollo y añade curry.','Fuera del fuego, mezcla el queso batido para que no se corte.']),
+ R('c','Fajitas de ternera con aguacate','🌯',[['ternera',140,'p'],['pan',70,'h'],['aguacate',60,'g'],['cebolla',150,'v']],['Saltea cebolla y pimiento.','Añade la ternera en tiras con comino y pimentón.','Sirve en pan integral o tortilla con aguacate.']),
+ R('c','Salmón con costra de mostaza y arroz al limón','🍋',[['salmon',140,'p'],['arroz',55,'h'],['aceite',3,'g'],['verdura',200,'v']],['Unta mostaza y hierbas en el salmón.','Horno 12 minutos a 200 °C.','Arroz con ralladura de limón y verdura al lado.'])
 ];
+// para cocinar una vez y comer varios días
+const B=(n,ic,i,pasos,congela)=>({t:'b',n,ic,i,pasos,congela});
+RECETAS.push(
+ B('Pasta con atún, tomate y sofrito','🍝',[['atun',110,'p'],['pasta',60,'h'],['aceite',10,'g'],['tomate',150,'v'],['cebolla',100,'v'],['verdura',100,'v']],['Pocha cebolla, pimiento y calabacín con el aceite 10 minutos.','Añade tomate triturado, orégano y ajo, 15 minutos.','Cuece la pasta al dente, mezcla con la salsa y el atún.']),
+ B('Chili de pavo y alubias','🌶️',[['pavo',130,'p'],['garbanzos',130,'h'],['aceite',8,'g'],['tomate',150,'v'],['cebolla',120,'v']],['Sofríe la cebolla y dora el pavo.','Añade tomate, comino, pimentón y la legumbre cocida.','Cuece a fuego lento 25 minutos.']),
+ B('Pollo tikka con yogur y arroz','🍛',[['pollo',150,'p'],['yogur',80,'v'],['arroz',60,'h'],['aceite',8,'g'],['cebolla',120,'v']],['Marina el pollo con yogur, curry y ajo.','Hornéalo con la cebolla 25 minutos a 200 °C.','Cuece el arroz y reparte en recipientes.']),
+ B('Guiso de ternera con patata','🍲',[['ternera',140,'p'],['patata',250,'h'],['aceite',8,'g'],['cebolla',100,'v'],['verdura',150,'v']],['Sella la ternera y sofríe la verdura.','Cubre con agua o caldo y cuece 45 minutos (15 en olla rápida).','Añade la patata los últimos 20 minutos.'])
+);
