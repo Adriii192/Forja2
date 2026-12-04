@@ -1,4 +1,4 @@
-const BASE={ok:false,nombre:'',sexo:'Masculino',edad:30,altura:170,peso:70,objetivo:70,cuerpo:'No lo sé',metas:[],nivel:'Principiante',lesiones:[],dias:3,min:45,
+const BASE={ok:false,nombre:'',sexo:'Masculino',edad:30,altura:170,peso:70,objetivo:70,cuerpo:[],metas:[],nivel:'Principiante',lesiones:[],dias:3,min:45,
  material:['mancuernas','comba','goma'],barra:2,discos:[{kg:1.25,n:4},{kg:2.5,n:0}],gomas:'Una dura y una de tela (suave)',otro:'',
  evita:[],desayuno:DESAYUNO,fotos:[],ayunos:[],historial:[],pesos:[],colores:{fondo:'#141414',tarjeta:'#242426',acento:'#ccff44',texto:'#ffffff'}};
 let S=BASE;try{S={...BASE,...JSON.parse(localStorage.forja2||'{}')}}catch(e){}
@@ -26,14 +26,46 @@ const material=()=>`<div class="c">${varios('material',['mancuernas','comba','go
  ${campo('Tus gomas','gomas','text')}${campo('Otro material (aún no entra en las rutinas)','otro','text')}</div>`;
 function disco(i,k,v){S.discos[i][k]=Math.max(0,+v||0);guarda();render()}
 
-const CUERPOS={Ectomorfo:['Complexión delgada, le suele costar ganar peso.',14],Mesomorfo:['Complexión atlética, hombros anchos.',22],Endomorfo:['Complexión ancha, tiende a acumular grasa.',30],'No lo sé':['El plan funciona igual.',20]};
-const dibujo=a=>`<svg viewBox="0 0 46 70"><circle cx="23" cy="9" r="8"/><path d="M${23-a*.6} 20h${a*1.2}L${23+a*.4} 46H${23-a*.4}z"/><path d="M${22-a*.35} 46h${a*.3}v23h-${a*.3}zM${23+a*.05} 46h${a*.3}v23h-${a*.3}z"/></svg>`;
+const CUERPOS={
+ Ectomorfo:['Delgado y fino: hombros y caderas estrechos, extremidades largas. Suele costarle ganar peso.',{h:16,c:10,k:11,g:5,col:'#4fd1ff'}],
+ Mesomorfo:['Atlético: hombros anchos, cintura estrecha. Suele ganar músculo con facilidad.',{h:27,c:14,k:15,g:9,col:'#ccff44'}],
+ Endomorfo:['Ancho y redondeado: cintura y caderas amplias. Suele acumular grasa con facilidad.',{h:25,c:25,k:25,g:11,col:'#ffa24c'}]};
+const dibujo=d=>`<svg class="cuerpo" viewBox="0 0 80 130" style="fill:${d.col};stroke:${d.col}"><circle cx="40" cy="15" r="11"/>
+<path d="M${40-d.h} 33Q40 27 ${40+d.h} 33Q${40+d.c} 52 ${40+d.c} 62L${40+d.k} 76H${40-d.k}L${40-d.c} 62Q${40-d.c} 52 ${40-d.h} 33Z"/>
+<g fill="none" stroke-linecap="round"><path stroke-width="${d.g*.8}" d="M${40-d.h} 37L${34-d.h} 75M${40+d.h} 37L${46+d.h} 75"/><path stroke-width="${d.g}" d="M${40-d.k/2} 77L${38-d.k/2} 122M${40+d.k/2} 77L${42+d.k/2} 122"/></g></svg>`;
+function tipo(n){let c=[].concat(S.cuerpo).filter(x=>CUERPOS[x]);if(n==='No lo sé')c=[n];else c=c.includes(n)?c.filter(x=>x!==n):[...c,n].slice(-2);S.cuerpo=c;guarda();render()}
+const cuerpos=()=>{const c=[].concat(S.cuerpo);return Object.entries(CUERPOS).map(([n,[t,d]])=>`<button class="op cu ${c.includes(n)?'on':''}" onclick="tipo('${n}')">${dibujo(d)}<span><b>${n}</b><small>${t}</small></span></button>`).join('')+`<button class="op ${c.includes('No lo sé')?'on':''}" onclick="tipo('No lo sé')"><i>🤔</i><span><b>No lo sé</b></span></button><p class="s">Puedes marcar dos si eres una mezcla. Es una clasificación orientativa con poca base científica: tus calorías se calculan con tus medidas.</p>`};
+
+/* tarjetas de opción */
+const ICO={Masculino:'👨',Femenino:'👩','Ganar músculo':'💪','Perder grasa':'🔥','Ganar fuerza':'🏋️','Mejorar condición física':'🏃',Principiante:'🌱',Intermedio:'⚡',Avanzado:'🏆',Espalda:'🔙',Hombro:'🤷',Rodilla:'🦵',Muñeca:'✋',Pierna:'🦿',Tobillo:'🦶'};
+const tarjetas=(k,ops,multi,pie={})=>ops.map(o=>`<button class="op ${(multi?S[k].includes(o):S[k]===o)?'on':''}" onclick='${multi?'marca':'elige'}("${k}",${JSON.stringify(o)})'><i>${ICO[o]||'✨'}</i><span><b>${o}${pie[o]?'':''}</b>${pie[o]?`<small>${pie[o]}</small>`:''}</span></button>`).join('');
+
+/* ruedas tipo candado */
+const ALTO=56;
+function rueda(id,min,max,val){let h='';for(let i=min;i<=max;i++)h+=`<div onclick="this.parentNode.scrollTo({top:${(i-min)*ALTO},behavior:'smooth'})">${i}</div>`;return `<div class="rueda" id="${id}" data-min="${min}" data-max="${max}" data-v="${val}">${h}</div>`}
+const candado=(k,min,max,unidad,dec)=>{const v=Math.min(max,Math.max(min,+S[k]||min)),d=Math.round(v*10);return `<div class="candado">${rueda('r_'+k,min,max,dec?Math.floor(d/10):Math.round(v))}${dec?`<em>,</em>${rueda('d_'+k,0,9,d%10)}`:''}<em>${unidad}</em></div>`};
+function activaRuedas(){document.querySelectorAll('.rueda').forEach(r=>{const min=+r.dataset.min,k=r.id.slice(2);
+ const lee=()=>{const i=Math.max(0,Math.min(r.children.length-1,Math.round(r.scrollTop/ALTO)));[...r.children].forEach((c,j)=>c.className=j===i?'sel':Math.abs(j-i)===1?'cerca':'');return min+i};
+ r.scrollTop=(+r.dataset.v-min)*ALTO;lee();
+ r.onscroll=()=>{const v=lee(),e=document.getElementById('r_'+k),d=document.getElementById('d_'+k);const val=d?(r===e?v:+e.dataset.v)+(r===d?v:+d.dataset.v)/10:v;if(+r.dataset.v!==v){r.dataset.v=v;S[k]=val;guarda();navigator.vibrate&&navigator.vibrate(8)}}})}
+
+const P=(t,sub,cuerpo)=>`<h1>${t}</h1><p class="sub">${sub}</p>${cuerpo}`;
 const PASOS=[
- ()=>`<h1>Sobre ti</h1>${campo('Nombre','nombre','text')}${uno('sexo',['Masculino','Femenino'])}${campo('Edad','edad')}${campo('Altura (cm)','altura')}${campo('Peso (kg)','peso')}${campo('Peso objetivo (kg)','objetivo')}`,
- ()=>`<h1>Objetivos</h1><p class="s">Puedes elegir varios.</p>${varios('metas',['Ganar músculo','Perder grasa','Ganar fuerza','Mejorar condición física'])}<h2>Tipo de cuerpo</h2><p class="s">Es orientativo y con poca base científica; no cambia tus calorías.</p>${Object.entries(CUERPOS).map(([n,[t,a]])=>`<div class="c f" onclick='elige("cuerpo","${n}")' style="border:2px solid ${S.cuerpo===n?'var(--acento)':'transparent'}"><div style="flex:0 0 46px">${dibujo(a)}</div><div><b>${n}</b><br><small>${t}</small></div></div>`).join('')}`,
- ()=>`<h1>Entrenamiento</h1>${uno('nivel',['Principiante','Intermedio','Avanzado'])}<h2>Lesiones o molestias</h2>${varios('lesiones',['Espalda','Hombro','Rodilla','Muñeca','Pierna','Tobillo'])}<h2>Días por semana</h2>${uno('dias',[1,2,3,4,5,6,7])}<h2>Minutos habituales</h2>${uno('min',[20,30,45,60,75,90])}`,
- ()=>`<h1>Tu material</h1>${material()}`,
- ()=>`<h1>Comida</h1><p>Marca lo que no puedes o no quieres comer.</p>${evita()}`
+ ()=>`<div class="hola"><div class="logo">🏋️</div><h1>Comenzar es lo más difícil.<br><span>¡Vamos a por ello!</span></h1><p class="sub">Creemos tu plan en unos minutos.</p></div>`,
+ ()=>P('¿Cómo te llamas?','Para personalizar tu experiencia',`<input class="grande" placeholder="Tu nombre" value="${esc(S.nombre)}" oninput="pon('nombre',this.value,'text')">`),
+ ()=>P('¿Cuál es tu sexo?','Influye en el cálculo de calorías',tarjetas('sexo',['Masculino','Femenino'])),
+ ()=>P('¿Cuántos años tienes?','Gira la rueda',candado('edad',14,90,'años')),
+ ()=>P('¿Cuánto mides?','Gira la rueda',candado('altura',130,220,'cm')),
+ ()=>P('¿Cuánto pesas?','Aquí empieza tu camino',candado('peso',35,200,'kg',true)),
+ ()=>P('¿Cuál es tu peso objetivo?','Una meta que puedas alcanzar',candado('objetivo',35,200,'kg',true)),
+ ()=>P('¿Qué quieres conseguir?','Puedes elegir varios',tarjetas('metas',['Ganar músculo','Perder grasa','Ganar fuerza','Mejorar condición física'],true)),
+ ()=>P('¿Cómo es tu cuerpo?','Elige el que más se parezca',cuerpos()),
+ ()=>P('¿Qué experiencia tienes?','Sé sincero, ajustamos las series',tarjetas('nivel',['Principiante','Intermedio','Avanzado'],false,{Principiante:'Empiezo o vuelvo tras un parón',Intermedio:'Entreno con regularidad',Avanzado:'Llevo años entrenando'})),
+ ()=>P('¿Alguna lesión o molestia?','Si no tienes, pulsa Continuar',tarjetas('lesiones',['Espalda','Hombro','Rodilla','Muñeca','Pierna','Tobillo'],true)),
+ ()=>P('¿Cuántos días por semana?','Gira la rueda',candado('dias',1,7,'días')),
+ ()=>P('¿Cuánto tiempo sueles tener?','Cada día podrás cambiarlo',candado('min',10,120,'min')),
+ ()=>P('¿Qué material tienes?','Ajusta tus discos',material()),
+ ()=>P('¿Algo que no comas?','Lo quitamos de las recetas',evita())
 ];
 const evita=()=>varios('evita',['fruta','lácteos','huevo','pescado','carne','pollo','legumbres','frutos secos','verdura','pasta','arroz','patata']);
 
@@ -100,11 +132,16 @@ function progreso(){return `<h1>Progreso</h1><small>Peso de hoy (kg)</small><inp
  ${S.pesos.slice(-10).reverse().map(p=>`<div class="c">${p.f}: ${p.kg} kg</div>`).join('')}<h2>Entrenamientos</h2>
  ${S.historial.slice().reverse().map(h=>`<div class="c"><b>${new Date(h.f).toLocaleDateString('es')} · ${h.min} min</b><br><small>${h.ej.map(e=>e.n+(e.kg?` (${e.kg} kg)`:'')).join(', ')}</small></div>`).join('')||'<p>Aún no hay ninguno.</p>'}`}
 function apunta(k){if(k>0){S.pesos=[...S.pesos.filter(p=>p.f!==hoy()),{f:hoy(),kg:k}];S.peso=k;guarda();render()}}
-function ajustes(){return `<h1>Ajustes</h1><button class="p" onclick="S.ok=false;paso=0;render()">Editar mis datos y objetivos</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
-function sigue(){if(paso<PASOS.length-1)paso++;else{S.ok=true;vista='hoy';guarda()}render();scrollTo(0,0)}
-window.atras=()=>{if(!S.ok&&paso){paso--;render();return true}if(S.ok&&vista!=='hoy'){vista='hoy';render();return true}return false};
+function ajustes(){return `<h1>Ajustes</h1><button class="p" onclick="S.ok=false;paso=1;visto=-1;render()">Editar mis datos y objetivos</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
+let dir='der',visto=-1;
+function mueve(n){if(n>0&&PASOS_REQ[paso]&&!PASOS_REQ[paso]())return aviso();dir=n>0?'der':'izq';if(paso+n>=PASOS.length){S.ok=true;vista='hoy';visto=-1;guarda()}else paso=Math.max(0,paso+n);render();scrollTo(0,0)}
+const PASOS_REQ={7:()=>S.metas.length};
+const aviso=()=>alert('Elige al menos un objetivo.');
+window.atras=()=>{if(!S.ok&&paso){mueve(-1);return true}if(S.ok&&vista!=='hoy'){vista='hoy';render();return true}return false};
 function render(){
- if(!S.ok){$('#n').innerHTML='';$('#m').innerHTML=`<small>Paso ${paso+1} de ${PASOS.length}</small>${PASOS[paso]()}<p><button class="p" onclick="sigue()">Continuar</button></p>`;return}
- $('#m').innerHTML={hoy:hoyV,comida,progreso,ajustes}[vista]();
- $('#n').innerHTML=[['hoy','Entreno'],['comida','Comida'],['progreso','Progreso'],['ajustes','Ajustes']].map(([v,t])=>`<button class="${vista===v?'on':''}" onclick="vista='${v}';render();scrollTo(0,0)">${t}</button>`).join('')}
+ if(!S.ok){const nuevo=visto!==paso;visto=paso;$('#n').innerHTML='';
+  $('#m').innerHTML=`<header>${paso?'<button class="atr" onclick="mueve(-1)" aria-label="Atrás">‹</button>':''}<div class="barra"><div style="width:${paso/(PASOS.length-1)*100}%"></div></div></header><section class="${nuevo?dir:''}">${PASOS[paso]()}</section><footer><button class="p" onclick="mueve(1)">${paso===PASOS.length-1?'Crear mi plan 🚀':paso?'Continuar':'Empezar'}</button></footer>`;
+  activaRuedas();return}
+ $('#m').innerHTML=`<section class="${visto!==vista?'der':''}">${{hoy:hoyV,comida,progreso,ajustes}[vista]()}</section>`;visto=vista;
+ $('#n').innerHTML=[['hoy','🏋️','Entreno'],['comida','🥗','Comida'],['progreso','📈','Progreso'],['ajustes','⚙️','Ajustes']].map(([v,i,t])=>`<button class="${vista===v?'on':''}" onclick="vista='${v}';render();scrollTo(0,0)"><i>${i}</i>${t}</button>`).join('')}
 pinta();render();
