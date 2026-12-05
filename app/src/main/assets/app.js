@@ -159,8 +159,32 @@ function nuevoProducto(){const v=i=>$('#'+i).value,n=limpio(v('pn')),x={id:'u'+D
  S.productos=[...S.productos,x];if($('#pd').checked)S.desayuno=[...S.desayuno,{n,g:100,k:x.k,p:x.p,h:x.h,gr:x.gr}],S.propio=true;cargaProductos();guarda();render()}
 function borraProducto(id){S.productos=S.productos.filter(x=>x.id!==id);for(const r in GRUPO)GRUPO[r]=GRUPO[r].filter(a=>a!==id);
  for(const o of [S.sust])for(const k in o)for(const j in o[k])if(o[k][j]===id)delete o[k][j];delete AL[id];guarda();render()}
+/* código de barras (Open Food Facts) */
+function escanea(){window.Android?Android.escanear():alert('El escáner solo funciona en la app. Escribe el número.')}
+async function codigoLeido(c){c=String(c).replace(/\D/g,'');if(c.length<6)return alert('Escribe el número completo del código.');
+ abierta.prod=true;if(vista!=='comida'){vista='comida';render()}
+ try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,product_name_es,brands,nutriments`);
+  if(!r.ok&&r.status!==404)throw 0;const d=await r.json(),p=d.product,n=p?.nutriments;
+  if(!n)return alert('Ese producto no está en la base de datos. Copia los valores de la etiqueta.');
+  const num=k=>n[k]===undefined||n[k]===''?'':Math.round(+n[k]*10)/10;
+  $('#pn').value=limpio(((p.product_name_es||p.product_name||'Producto')+' '+(p.brands||'').split(',')[0]).slice(0,60));
+  const v={pk:num('energy-kcal_100g'),pp:num('proteins_100g'),ph:num('carbohydrates_100g'),pg:num('fat_100g')};for(const k in v)$('#'+k).value=v[k];
+  $('#pn').scrollIntoView({block:'center'});
+  alert(Object.values(v).includes('')?'Faltan datos: complétalos con la etiqueta y guarda.':'Encontrado. Compara con la etiqueta y pulsa «Guardar producto».')
+ }catch(e){alert('No he podido consultar. Revisa tu conexión.')}}
+/* copia de seguridad */
+function exporta(){const d=JSON.stringify({app:'forja2',datos:S}),n=`forja2-copia-${hoy()}.json`;if(window.Android)return Android.exportar(d,n);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:'application/json'}));a.download=n;a.click()}
+function depura(v){if(typeof v==='string')return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:v.replace(/[<>"'`\\]/g,'');if(Array.isArray(v))return v.map(depura);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[depura(k),depura(x)]));return v}
+async function importa(f){if(!f)return;try{const x=JSON.parse(await f.text());if(x.app!=='forja2'||!Array.isArray(x.datos?.historial))throw 0;
+ if(!confirm('Se sustituirán los datos de este móvil por los de la copia. ¿Seguir?'))return;
+ localStorage.forja2=JSON.stringify({...BASE,...depura(x.datos)});location.reload()}catch(e){alert('Ese archivo no es una copia válida de Forja2.')}}
+/* aviso de versión nueva */
+let nueva=0;
+async function buscaVersion(manual){if(!window.Android)return;try{const r=await fetch('https://api.github.com/repos/Adriii192/Forja2/releases/latest');if(!r.ok)throw 0;
+ const v=+String((await r.json()).tag_name).replace(/\D/g,'');if(v>Android.version()){nueva=v;if(S.ok)render()}else if(manual)alert('Ya tienes la última versión.')}catch(e){if(manual)alert('No he podido comprobarlo. Revisa tu conexión.')}}
+const avisoVersion=()=>nueva?`<div class="c">🎁 <b>Hay una versión nueva (v0.1.${nueva})</b><br><small>Descarga Forja2.apk e instálalo encima.</small><button class="p" onclick="Android.descargas()">Descargar</button></div>`:'';
 const misProductos=()=>`<h2>🏷️ Mis productos</h2><p class="s">Copia los valores por 100 g de la etiqueta. La app calculará cuántos gramos comer: sale al pulsar «cambiar» en un ingrediente.</p>
- <details class="c" ${abierta.prod?'open':''} ontoggle="abierta.prod=this.open"><summary>+ Nuevo producto</summary><input id="pn" placeholder="Nombre"><div class="f"><input id="pk" type="number" placeholder="kcal"><input id="pp" type="number" placeholder="Prot."><input id="ph" type="number" placeholder="Hidr."><input id="pg" type="number" placeholder="Grasa"></div><label><input id="pd" type="checkbox" style="width:auto"> Va en mi desayuno</label><br><button onclick="nuevoProducto()">Guardar producto</button></details>
+ <details class="c" ${abierta.prod?'open':''} ontoggle="abierta.prod=this.open"><summary>+ Nuevo producto</summary><button onclick="escanea()">📷 Escanear código</button><div class="f"><input id="pc" inputmode="numeric" placeholder="o escribe el número"><button onclick="codigoLeido($('#pc').value)">Buscar</button></div><p class="s">Datos de Open Food Facts (licencia ODbL), aportados por voluntarios. Necesita internet.</p><input id="pn" placeholder="Nombre"><div class="f"><input id="pk" type="number" placeholder="kcal"><input id="pp" type="number" placeholder="Prot."><input id="ph" type="number" placeholder="Hidr."><input id="pg" type="number" placeholder="Grasa"></div><label><input id="pd" type="checkbox" style="width:auto"> Va en mi desayuno</label><br><button onclick="nuevoProducto()">Guardar producto</button></details>
  ${S.productos.map(x=>`<div class="c">${esc(x.n)}<br><small>${fila(x)} por 100 g</small><br><button onclick="borraProducto('${x.id}')">Borrar</button></div>`).join('')}`;
 /* gramos de tu desayuno: ajusta los alimentos principales; condimentos y los marcados quedan fijos */
 function desayunoCalc(){if(!S.autoDes)return S.desayuno;const o=metas(),obj={k:o.k*.25,p:o.p*.25,h:o.h*.25,gr:o.gr*.25};
@@ -260,7 +284,7 @@ function progreso(){return `<h1>Progreso</h1><small>Peso de hoy (kg)</small><inp
  ${S.pesos.slice(-10).reverse().map(p=>`<div class="c">${p.f}: ${p.kg} kg</div>`).join('')}<h2>Entrenamientos</h2>
  ${S.historial.slice().reverse().map(h=>`<div class="c"><b>${new Date(h.f).toLocaleDateString('es')} · ${h.min} min</b><br><small>${h.ej.map(e=>e.n+(e.kg?` (${e.kg} kg)`:'')+(e.reps?.some(v=>v)?': '+e.reps.join('/'):'')).join(', ')}</small></div>`).join('')||'<p>Aún no hay ninguno.</p>'}`}
 function apunta(k){if(k>0){S.pesos=[...S.pesos.filter(p=>p.f!==hoy()),{f:hoy(),kg:k}];S.peso=k;guarda();render()}}
-function ajustes(){return `<h1>Ajustes</h1><button class="p" onclick="S.ok=false;paso=1;visto=-1;render()">Editar mis datos y objetivos</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
+function ajustes(){return `<h1>Ajustes</h1><button class="p" onclick="S.ok=false;paso=1;visto=-1;render()">Editar mis datos y objetivos</button><h2>💾 Copia de seguridad</h2><div class="c"><button onclick="exporta()">Guardar copia</button><p class="s">Puedes guardarla en Drive. Incluye datos personales: no la compartas.</p><small>Recuperar una copia</small><input type="file" onchange="importa(this.files[0])"></div><button onclick="buscaVersion(true)">🔄 Buscar actualización</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
 let dir='der',visto=-1;
 function mueve(n){if(n>0&&PASOS_REQ[paso]&&!PASOS_REQ[paso]())return aviso();dir=n>0?'der':'izq';if(paso+n>=PASOS.length){S.ok=true;vista='hoy';visto=-1;guarda()}else paso=Math.max(0,paso+n);render();scrollTo(0,0)}
 const PASOS_REQ={7:()=>S.metas.length};
@@ -270,6 +294,6 @@ function render(){
  if(!S.ok){const nuevo=visto!==paso;visto=paso;$('#n').innerHTML='';
   $('#m').innerHTML=`<header>${paso?'<button class="atr" onclick="mueve(-1)" aria-label="Atrás">‹</button>':''}<div class="barra"><div style="width:${paso/(PASOS.length-1)*100}%"></div></div></header><section class="${nuevo?dir:''}">${PASOS[paso]()}</section><footer><button class="p" onclick="mueve(1)">${paso===PASOS.length-1?'Crear mi plan 🚀':paso?'Continuar':'Empezar'}</button></footer>`;
   activaRuedas();return}
- $('#m').innerHTML=`<section class="${visto!==vista?'der entra':''}">${{hoy:hoyV,comida,progreso,ajustes}[vista]()}</section>`;visto=vista;
+ $('#m').innerHTML=`${avisoVersion()}<section class="${visto!==vista?'der entra':''}">${{hoy:hoyV,comida,progreso,ajustes}[vista]()}</section>`;visto=vista;
  $('#n').innerHTML=[['hoy','🏋️','Entreno'],['comida','🥗','Comida'],['progreso','📈','Progreso'],['ajustes','⚙️','Ajustes']].map(([v,i,t])=>`<button class="${vista===v?'on':''}" onclick="vista='${v}';render();scrollTo(0,0)"><i>${i}</i>${t}</button>`).join('')}
-cargaProductos();pinta();render();
+cargaProductos();pinta();render();buscaVersion();

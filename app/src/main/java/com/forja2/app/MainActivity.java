@@ -5,10 +5,41 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.*;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+import org.json.JSONObject;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
   private WebView web;
   private ValueCallback<Uri[]> pendiente;
+  private String copia;
+
+  private void js(String codigo) { runOnUiThread(() -> web.evaluateJavascript(codigo, null)); }
+
+  /* funciones que la página local puede pedir al móvil */
+  class Puente {
+    @JavascriptInterface public int version() {
+      try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+      catch (Exception e) { return 0; }
+    }
+    @JavascriptInterface public void escanear() {
+      runOnUiThread(() -> GmsBarcodeScanning.getClient(MainActivity.this).startScan()
+        .addOnSuccessListener(c -> { if (c.getRawValue() != null) js("codigoLeido(" + JSONObject.quote(c.getRawValue()) + ")"); })
+        .addOnFailureListener(e -> js("alert('No se pudo abrir el escáner. Escribe el número del código.')")));
+    }
+    @JavascriptInterface public void exportar(String datos, String nombre) {
+      runOnUiThread(() -> {
+        copia = datos;
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json").putExtra(Intent.EXTRA_TITLE, nombre);
+        try { startActivityForResult(i, 2); } catch (Exception e) { js("alert('No se pudo guardar.')"); }
+      });
+    }
+    @JavascriptInterface public void descargas() {
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Adriii192/Forja2/releases/latest")));
+    }
+  }
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -16,6 +47,7 @@ public class MainActivity extends Activity {
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setDomStorageEnabled(true);
     web.setWebViewClient(new WebViewClient());
+    web.addJavascriptInterface(new Puente(), "Android");
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (pendiente != null) pendiente.onReceiveValue(null);
@@ -30,6 +62,15 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onActivityResult(int req, int res, Intent data) {
+    if (req == 2) {
+      if (res == RESULT_OK && data != null && data.getData() != null && copia != null) {
+        try (OutputStream o = getContentResolver().openOutputStream(data.getData(), "wt")) {
+          o.write(copia.getBytes(StandardCharsets.UTF_8));
+          js("alert('Copia guardada ✅')");
+        } catch (Exception e) { js("alert('No se pudo guardar la copia.')"); }
+      }
+      copia = null;
+    }
     if (req == 1 && pendiente != null) {
       pendiente.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
       pendiente = null;
