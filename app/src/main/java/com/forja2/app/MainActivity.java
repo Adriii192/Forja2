@@ -36,6 +36,12 @@ public class MainActivity extends Activity {
         try { startActivityForResult(i, 2); } catch (Exception e) { js("alert('No se pudo guardar.')"); }
       });
     }
+    @JavascriptInterface public void pantalla(boolean encendida) {
+      runOnUiThread(() -> {
+        if (encendida) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      });
+    }
     @JavascriptInterface public void descargas() {
       startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Adriii192/Forja2/releases/latest")));
     }

@@ -29,6 +29,23 @@ const EJ=[
 // imágenes: img/<índice>_0.jpg (inicio) y _1.jpg (final), de free-exercise-db (dominio público)
 EJ.forEach((e,i)=>{if(i!==10&&i!==14)e.img=i});
 EJ.push(...[{"n": "Press en banco con mancuernas", "m": "banco", "z": "pecho", "les": ["Hombro", "Muñeca"], "t": "Pies firmes, baja controlando.", "img": 23}, {"n": "Sentadilla búlgara", "m": "banco", "z": "piernas", "les": ["Rodilla", "Pierna", "Tobillo"], "t": "Pie trasero en el banco. Repeticiones por pierna.", "img": 24}, {"n": "Dominadas", "m": "dominadas", "z": "espalda", "les": ["Hombro", "Muñeca"], "t": "Sube llevando el pecho a la barra.", "img": 25}, {"n": "Elevación de rodillas colgado", "m": "dominadas", "z": "abdomen", "les": ["Hombro", "Muñeca", "Espalda"], "t": "Sin balanceo.", "img": 26}, {"n": "Balanceo con pesa rusa", "m": "kettlebell", "z": "piernas", "les": ["Espalda"], "t": "El impulso sale de la cadera.", "img": 27}, {"n": "Rueda abdominal", "m": "rueda", "z": "abdomen", "les": ["Espalda", "Hombro", "Muñeca"], "t": "Avanza solo hasta donde controles la espalda.", "img": 28}, {"n": "Bicicleta estática", "m": "bici", "z": "cardio", "les": ["Rodilla"], "t": "Alterna ritmo fuerte y suave.", "img": 29}]);
+const N2=(n,m,z,les,t)=>({n,m,z,les,t});
+EJ.push(
+ N2('Sentarse y levantarse de silla','nada','piernas',[],'Silla estable, sube sin impulso.'),
+ N2('Sentadilla sin peso','nada','piernas',['Rodilla'],'Cadera atrás y pecho arriba.'),
+ N2('Sentadilla con salto','nada','piernas',['Rodilla','Tobillo','Pierna','Espalda'],'Aterriza suave, rodillas flexionadas.'),
+ N2('Flexiones en pared','nada','pecho',[],'Cuerpo recto, acerca el pecho a la pared.'),
+ N2('Flexiones','nada','pecho',['Muñeca','Hombro'],'Cuerpo recto, pecho cerca del suelo.'),
+ N2('Paso lateral con toque','nada','cardio',[],'De lado a lado, sin saltar.'),
+ N2('Boxeo al aire','nada','cardio',['Hombro'],'Puños rápidos, abdomen firme.'),
+ N2('Saltos de tijera','nada','cardio',['Rodilla','Tobillo','Pierna','Hombro'],'Abre y cierra brazos y piernas.'),
+ N2('Escaladores','nada','cardio',['Muñeca','Hombro','Espalda','Rodilla'],'En plancha, rodillas al pecho alternando.'),
+ N2('Burpees','nada','cardio',['Muñeca','Hombro','Espalda','Rodilla','Tobillo','Pierna'],'Agáchate, plancha, vuelve y salta.')
+);
+/* dificultad: 1 suave, 2 media (por defecto), 3 exigente */
+const DIF={1:['Sentarse y levantarse de silla','Flexiones en pared','Flexiones inclinadas','Puente de glúteo','Marcha rápida en el sitio','Paso lateral con toque','Bicho muerto','Abducción con goma de tela','Apertura de goma al pecho','Remo sentado con goma','Press de hombro con goma','Bicicleta estática'],
+ 3:['Zancada hacia atrás','Sentadilla búlgara','Peso muerto rumano','Sentadilla con salto','Press en banco con mancuernas','Flexiones','Dominadas','Elevación de rodillas colgado','Rueda abdominal','Balanceo con pesa rusa','Elevación de piernas tumbado','Escaladores','Burpees','Fondos en silla','Comba']};
+const dif=e=>DIF[1].includes(e.n)?1:DIF[3].includes(e.n)?3:2;
 const NOTA={'Remo sentado con goma':'La foto usa polea; tú haz el mismo gesto con la goma.','Peso muerto rumano':'La foto usa barra; tú con mancuernas.','Aperturas en suelo':'La foto usa banco; tú en el suelo.','Press de hombro sentado':'Apoya la espalda en una silla.','Extensión de tríceps tumbado':'La foto usa banco; puedes hacerlo en el suelo.','Remo con mancuerna apoyado':'Sirve una silla o cama estable.','Elevación de piernas tumbado':'La foto usa banco; tú en el suelo.'};
 const AL={
  cebolla:['Cebolla y pimiento',30,1,6,0.2,['verdura']],maiz:['Maíz para palomitas (sin aceite)',365,11,64,4.5,[]],chocolate:['Chocolate negro 85%',590,10,19,46,[]],
