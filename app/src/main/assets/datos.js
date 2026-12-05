@@ -96,3 +96,27 @@ RECETAS.push(
  B('Pollo tikka con yogur y arroz','🍛',[['pollo',150,'p'],['yogur',80,'v'],['arroz',60,'h'],['aceite',8,'g'],['cebolla',120,'v']],['Marina el pollo con yogur, curry y ajo.','Hornéalo con la cebolla 25 minutos a 200 °C.','Cuece el arroz y reparte en recipientes.']),
  B('Guiso de ternera con patata','🍲',[['ternera',140,'p'],['patata',250,'h'],['aceite',8,'g'],['cebolla',100,'v'],['verdura',150,'v']],['Sella la ternera y sofríe la verdura.','Cubre con agua o caldo y cuece 45 minutos (15 en olla rápida).','Añade la patata los últimos 20 minutos.'])
 );
+
+/* ejercicios añadidos (imágenes 100+ de free-exercise-db) */
+EJ.push(
+ N2('Flexiones declinadas','nada','pecho',['Muñeca','Hombro'],'Pies en una silla, cuerpo recto.'),
+ N2('Flexiones abiertas','nada','pecho',['Muñeca','Hombro'],'Manos más anchas que los hombros.'),
+ N2('Flexiones diamante','nada','brazos',['Muñeca','Hombro'],'Manos juntas bajo el pecho, codos pegados.'),
+ N2('Remo inclinado con dos mancuernas','mancuernas','espalda',['Espalda'],'Torso inclinado y espalda recta, codos atrás.'),
+ N2('Dominadas supinas','dominadas','espalda',['Hombro','Muñeca'],'Palmas hacia ti, barbilla sobre la barra.'),
+ N2('Superman','nada','espalda',['Espalda'],'Boca abajo, eleva brazos y piernas y aguanta un segundo.'),
+ N2('Pájaros sentado','mancuernas','hombros',['Hombro','Espalda'],'Inclinado, abre los brazos hacia los lados.'),
+ N2('Elevaciones frontales','mancuernas','hombros',['Hombro'],'Sube al frente sin balanceo.'),
+ N2('Press Arnold','mancuernas','hombros',['Hombro','Muñeca'],'Empieza con palmas hacia ti y gira al subir.'),
+ N2('Zancadas con mancuernas','mancuernas','piernas',['Rodilla','Pierna','Tobillo'],'Paso largo, tronco recto. Repeticiones por pierna.'),
+ N2('Subidas al banco','banco','piernas',['Rodilla','Pierna','Tobillo'],'Sube empujando con el pie de arriba. Repeticiones por pierna.'),
+ N2('Puente de glúteo a una pierna','nada','piernas',[],'Sube la cadera con un solo apoyo. Repeticiones por pierna.'),
+ N2('Elevación de gemelos','mancuernas','piernas',['Tobillo'],'Sube de puntillas, pausa arriba y baja lento.'),
+ N2('Plancha lateral','nada','abdomen',['Hombro'],'Cadera alta y cuerpo en línea. Segundos por lado.'),
+ N2('Abdominales cortos','nada','abdomen',['Espalda'],'Despega solo los hombros del suelo.'),
+ N2('Sentadilla isométrica en pared','nada','piernas',['Rodilla'],'Espalda en la pared, muslos casi paralelos.'),
+ N2('Flexiones en pica','nada','hombros',['Hombro','Muñeca'],'Cadera alta en V, baja la cabeza hacia el suelo.')
+);
+{const img={'Flexiones declinadas':100,'Flexiones abiertas':101,'Flexiones diamante':102,'Remo inclinado con dos mancuernas':103,'Dominadas supinas':104,'Superman':105,'Pájaros sentado':106,'Elevaciones frontales':107,'Press Arnold':108,'Zancadas con mancuernas':109,'Subidas al banco':110,'Puente de glúteo a una pierna':111,'Elevación de gemelos':112,'Plancha lateral':113,'Abdominales cortos':114,'Escaladores':115,'Sentadilla sin peso':116,'Sentadilla con salto':117,'Flexiones':118};
+for(const e of EJ)if(e.n in img)e.img=img[e.n]}
+DIF[1].push('Abdominales cortos','Superman');DIF[3].push('Flexiones declinadas','Flexiones diamante','Flexiones en pica','Dominadas supinas','Puente de glúteo a una pierna','Zancadas con mancuernas','Press Arnold','Plancha lateral');
