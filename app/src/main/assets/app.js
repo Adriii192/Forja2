@@ -1,6 +1,6 @@
-const BASE={ok:false,nombre:'',sexo:'Masculino',edad:30,altura:170,peso:70,objetivo:70,cuerpo:[],metas:[],nivel:'Principiante',exp:'',flex:0,sent:20,planchaS:30,foco:[],estilo:'Mixto',salud:[],diaSel:'',lesiones:[],dias:3,min:45,
+const BASE={ok:false,nombre:'',sexo:'Masculino',edad:30,altura:170,peso:70,objetivo:70,cuerpo:[],metas:[],nivel:'Principiante',exp:'',flex:0,sent:20,planchaS:30,foco:[],estilo:'Mixto',salud:[],diaSel:'',lesiones:[],aveces:[],molesta:{},dias:3,min:45,
  material:['mancuernas','comba','goma'],barra:2,discos:[{kg:1.25,n:4},{kg:2.5,n:0}],gomas:'Una dura y una de tela (suave)',otro:'',
- evita:[],desayuno:[],propio:null,cambio:{},modo:'Fuerza',zonas:[],productos:[],misEj:[],autoDes:true,fijo:{},comprado:[],huecos:[],elegida:{},sust:{},comido:{},inten:{},fotos:[],ayunos:[],historial:[],pesos:[],colores:{fondo:'#141414',tarjeta:'#242426',acento:'#ccff44',texto:'#ffffff'}};
+ evita:[],desayuno:[],propio:null,cambio:{},modo:'Mixto',zonas:[],productos:[],misEj:[],autoDes:true,fijo:{},comprado:[],huecos:[],elegida:{},sust:{},comido:{},inten:{},fotos:[],ayunos:[],historial:[],pesos:[],colores:{fondo:'#141414',tarjeta:'#242426',acento:'#ccff44',texto:'#ffffff'}};
 let S=BASE;try{S={...BASE,...JSON.parse(localStorage.forja2||'{}')}}catch(e){}
 if(S.propio===null&&S.desayuno[0]?.n==='Queso fresco batido 0%')S.propio=false;
 let vista='hoy',paso=0,tiempo=null,reloj=null,resta=0;
@@ -76,7 +76,7 @@ const PASOS=[
  ()=>P('¿Qué quieres destacar?','Tendrán más trabajo. Si no eliges, decidimos según tu perfil',tarjetas('foco',FOCOS,true)),
  ()=>P('¿Qué estilo te motiva?','Puedes cambiarlo cuando quieras',tarjetas('estilo',['Mixto','Pesas','Calistenia','Militar'],false,{Mixto:'Pesas y peso corporal',Pesas:'Prioridad a las mancuernas',Calistenia:'Prioridad a tu propio peso',Militar:'Peso corporal y finales largos'})),
  ()=>P('Antes de apretar: tu salud','Marca lo que te pase. Si nada, continúa',tarjetas('salud',['Problema de corazón o tensión','Mareos o dolor en el pecho','Embarazo o posparto reciente'],true)),
- ()=>P('¿Alguna lesión o molestia?','Si no tienes, pulsa Continuar',tarjetas('lesiones',['Espalda','Hombro','Rodilla','Muñeca','Pierna','Tobillo'],true)),
+ ()=>P('¿Alguna lesión o molestia?','Si no tienes, pulsa Continuar',tarjetas('lesiones',['Espalda','Hombro','Rodilla','Muñeca','Pierna','Tobillo'],true)+cuandoDuele()),
  ()=>P('¿Cuántos días por semana?','Gira la rueda',candado('dias',1,7,'días')),
  ()=>P('¿Cuánto tiempo sueles tener?','Cada día podrás cambiarlo',candado('min',10,120,'min')),
  ()=>P('¿Qué material tienes?','Ajusta tus discos',material()),

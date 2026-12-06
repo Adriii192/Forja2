@@ -50,6 +50,9 @@ const TEC={
  tabata:{ic:'🔥',n:'Tabata 20/10',niv:1,ok:e=>(e.z==='cardio'&&!['Marcha rápida en el sitio','Paso lateral con toque'].includes(e.n))||['Sentadilla sin peso','Flexiones'].includes(e.n),u:[1,2],ev:'Buena (condición física)',reloj:1,
   que:'8 rondas de 20 s a tope y 10 s de pausa.',por:'El estudio original (Tabata, 1996) mejoró la capacidad aeróbica y anaeróbica, en bici y a una intensidad altísima.',
   f:n=>unir(n,()=>Array.from({length:8},(_,i)=>[T(20,`A tope · ${i+1}/8`),T(10,'Pausa')]).flat(),60)},
+ militar:{ic:'🪖',n:'Pirámide militar',niv:9,oculto:1,ok:dinamico,u:[3,10],ev:'Limitada',
+  que:'1 rep, 2, 3… hasta la cima y vuelta a bajar, con 10 s entre escalones.',por:'Formato clásico de preparación física: mucho volumen con peso corporal en poco tiempo.',
+  f:n=>serieR([...Array(n)].map((_,i)=>i+1).concat([...Array(n-1)].map((_,i)=>n-1-i)),10)},
  aleman:{ic:'🇩🇪',n:'Volumen alemán 10×10',niv:2,ok:e=>grande(e)&&carga(e),u:[4,10],ev:'Moderada',
   que:'Hasta 10 series de 10 reps con 60 s, con un peso cómodo (unas 20 reps posibles).',por:'Muy duro. Un ensayo de 12 semanas no vio ventaja de 10 series frente a 5, así que con 5-6 ya trabajas muy bien.',
   f:n=>unir(n,i=>[W(30,`Serie ${i+1}/${n}: 10 reps`)],60)}
@@ -57,22 +60,25 @@ const TEC={
 const nivelNum=()=>cuidado()||inten()==='Suave'?0:{Principiante:0,Intermedio:1,Avanzado:2}[S.nivel];
 const permitidas=()=>Object.keys(TEC).filter(k=>TEC[k].niv<=nivelNum()&&!(cuidado()&&k==='tabata'));
 const durPasos=l=>l.reduce((a,p)=>a+(p.w||p.s),0);
-function plan_tec(min){
- const w=min<=20?3:5,libre=(min-w)*60,ok=permitidas(),sel=ok.includes(S.tec)?S.tec:'mix';
- const base=plan_fuerza(90).items.map(x=>x.e),todos=disponibles().filter(apto),pool=[...base,...ordena(todos.filter(e=>!base.includes(e)&&e.z!=='cardio'),0),...todos.filter(e=>e.z==='cardio')];
- const zs=S.zonas,vale=e=>!zs.length||zs.includes(e.z);
+/* rellena "libre" segundos con bloques de técnicas */
+function bloquesTec(libre,usados,off,sel,max){
+ const todos=disponibles().filter(apto),base=plan_fuerza(90).items.map(x=>x.e),pool=[...base,...ordena(todos.filter(e=>!base.includes(e)&&e.z!=='cardio'),0),...todos.filter(e=>e.z==='cardio')];
+ const ok=permitidas(),zs=S.zonas,vale=e=>!zs.length||zs.includes(e.z);
  const orden=sel==='mix'?['cluster','piramide','drop','restpause','myo','parciales','escalera','tempo','veintiuno','unoymedio','densidad','emom','doble','tabata','aleman'].filter(k=>ok.includes(k)):[sel];
- const items=[],usados=new Set();let usado=0,vuelta=S.historial.length,fallos=0;
- while(items.length<(sel==='aleman'?2:8)&&fallos<orden.length){
-  const k=orden[(items.length+fallos+(sel==='mix'?vuelta:0))%orden.length],t=TEC[k];
-  let e=pool.find(x=>!usados.has(x.n)&&vale(x)&&t.ok(x));const i=items.length;
-  if(e){const c=todos.find(v=>v.n===cambios[i]&&!usados.has(v.n)&&t.ok(v));if(c)e=c}
-  const hueco=libre-usado-(i?90:0);let n=t.u[1];while(n>=t.u[0]&&durPasos(t.f(n))>hueco)n--;
+ const items=[],propios=new Set(usados);let seg=0,fallos=0;const giro=S.historial.length;
+ while(items.length<max&&fallos<orden.length){
+  const k=orden[(items.length+fallos+(sel==='mix'?giro:0))%orden.length],t=TEC[k];
+  let e=pool.find(x=>!propios.has(x.n)&&vale(x)&&t.ok(x));
+  if(e){const c=todos.find(v=>v.n===cambios[off+items.length]&&!propios.has(v.n)&&t.ok(v));if(c)e=c}
+  const hueco=libre-seg-(items.length?90:0);let n=t.u[1];while(n>=t.u[0]&&durPasos(t.f(n))>hueco)n--;
   /* en la mezcla, ningún bloque se come la sesión entera */
   if(sel==='mix')while(n>t.u[0]&&durPasos(t.f(n))>Math.max(360,libre/4))n--;
   if(!e||n<t.u[0]||(sel==='mix'&&items.some(x=>x.k===k))){fallos++;continue}
-  const pasos=t.f(n);usado+=durPasos(pasos)+(i?90:0);usados.add(e.n);items.push({e,k,n,pasos,series:1,seg:false,min:Math.ceil(durPasos(pasos)/60)});fallos=0}
- return{modo:'Técnicas',titulo:sel==='mix'?'Mezcla de técnicas':TEC[sel].n,sel,items,calienta:w,frio:0,final:null,usa:Math.min(min,Math.ceil(w+usado/60))}
+  const pasos=t.f(n);seg+=durPasos(pasos)+(items.length?90:0);propios.add(e.n);items.push({e,k,n,pasos,series:1,seg:false,min:Math.ceil(durPasos(pasos)/60)});fallos=0}
+ return{items,seg}}
+function plan_tec(min){
+ const w=min<=20?3:5,sel=permitidas().includes(S.tec)?S.tec:'mix',t=bloquesTec((min-w)*60,new Set(),0,sel,sel==='aleman'?2:8);
+ return{modo:'Técnicas',titulo:sel==='mix'?'Mezcla de técnicas':TEC[sel].n,sel,items:t.items,calienta:w,frio:0,final:null,usa:Math.min(min,Math.ceil(w+t.seg/60))}
 }
 /* entrenador guiado: los pasos de trabajo se confirman tocando, las pausas cuentan solas */
 let coach=null;
@@ -83,14 +89,13 @@ function paso_tec(){clearInterval(reloj);if(!coach)return;const s=coach.l[coach.
  if(s.w){pinta_(`${s.t}<br><u>Toca aquí al terminar</u>`);return}
  const fin=Date.now()+s.s*1000;const f=()=>{const q=Math.ceil((fin-Date.now())/1000);if(q<=0){navigator.vibrate&&navigator.vibrate([200,100,200]);coach.p++;paso_tec()}else pinta_(`${s.t} · ${q} s`)};reloj=setInterval(f,250);f()}
 function tocaReloj(){if(!coach)return para();if(coach.l[coach.p]?.w){coach.p++;paso_tec()}}
-function ponTec(k){S.tec=k;limpiaSesion();guarda();render()}
+function ponTec(k){S.tec=k;abierto='';limpiaSesion();guarda();render()}
 function tarjetaTec(x,i){const t=TEC[x.k],e=x.e,z=ZONA[e.z];
- return `<div class="ej" style="--z:${z[1]};animation-delay:${i*60}ms"><span class="chip">${t.ic} ${t.n}</span><div class="cab"><i>${z[0]}</i><div><b>${e.n}</b><small>${e.z} · unos ${x.min} min${['emom','densidad'].includes(x.k)?'':x.n>1?` · ${x.n} ${x.k==='aleman'?'series':'rondas'}`:''}</small></div></div>${fotos(e)}<p class="s">${e.t}</p><p class="s">🎯 ${t.que}</p>
+ return `<div class="ej" style="--z:${z[1]};animation-delay:${i*60}ms"><span class="chip">${t.ic} ${t.n}</span><div class="cab"><i>${z[0]}</i><div><b>${e.n}</b><small>${e.z} · unos ${x.min} min${x.k==='militar'?` · cima ${x.n}`:['emom','densidad'].includes(x.k)?'':x.n>1?` · ${x.n} ${x.k==='aleman'?'series':'rondas'}`:''}</small></div></div>${fotos(e)}<p class="s">${e.t}</p><p class="s">🎯 ${t.que}</p>
  <button class="p" onclick="empiezaTec(${i})">▶️ Guíame</button><div class="series"><button class="${hechas[i+'-0']?'on':''}" onclick="serie(this,'${i}-0',0)">✓</button></div>
  <small>Repeticiones totales (para superarte)</small><input type="number" inputmode="numeric" value="${apuntes[e.n]?.r[0]||''}" oninput="anota('${e.n}',0,this.value)">
  ${carga(e)?`<select onchange="anotaKg('${e.n}',this.value)"><option value="">Peso usado (kg)</option>${[...new Set([...pesos(2),...pesos(1)])].sort((a,b)=>a-b).map(p=>`<option ${p===(apuntes[e.n]?.kg??ultimo(e.n))?'selected':''}>${p}</option>`).join('')}</select>`:''}
  <details><summary>🔬 ¿Por qué funciona?</summary><p class="s">${t.por}<br>Evidencia: ${t.ev}.</p></details>
  <select onchange="cambiaEj(${i},this.value)" aria-label="Cambiar ejercicio"><option value="">🔄 Cambiar este ejercicio…</option>${disponibles().filter(t.ok).filter(y=>y!==e).map(y=>`<option value="${y.n}">${y.n} (${y.z})</option>`).join('')}</select></div>`}
-const selectorTec=r=>`<h2>🧪 Elige la técnica</h2><div class="zonas"><button class="${r.sel==='mix'?'on':''}" onclick="ponTec('mix')">🎲 Mezcla</button>${permitidas().map(k=>`<button class="${r.sel===k?'on':''}" onclick="ponTec('${k}')">${TEC[k].ic} ${TEC[k].n}</button>`).join('')}</div>${nivelNum()<2?'<p class="s">Algunas técnicas se desbloquean con más nivel y en Normal o Intenso.</p>':''}`;
 const PRINCIPIOS=[['Sobrecarga progresiva','Cada semana algo más: peso, repeticiones, series o mejor técnica. Es lo que manda.'],['Cercanía al fallo (RIR)','RIR es cuántas repeticiones te quedaban. Entre 0 y 3 la serie estimula bien; no hace falta fallar siempre.'],['Volumen','Como orientación, unas 10 o más series semanales por músculo para crecer, subiendo poco a poco.'],['Frecuencia','Trabaja cada músculo al menos 2 veces por semana.'],['Recorrido y control','Recorrido amplio, bajada controlada y sin dolor.'],['Descarga','Cada pocas semanas baja el volumen para asimilar el trabajo.'],['Las técnicas son herramientas','Sirven sobre todo para ahorrar tiempo y apretar. No sustituyen la constancia; usa pocas por sesión.']];
-const academia=()=>`<h2>🎓 Academia: principios</h2>${PRINCIPIOS.map(([t,d])=>`<details class="c"><summary>${t}</summary><p>${d}</p></details>`).join('')}<h2>🧪 Academia: técnicas</h2>${Object.values(TEC).map(t=>`<details class="c"><summary>${t.ic} ${t.n}</summary><p>${t.que}</p><p class="s">${t.por}<br>Evidencia: ${t.ev}. Nivel: ${['todos','intermedio','avanzado'][t.niv]}.</p></details>`).join('')}`;
+const academia=()=>`<h2>🎓 Academia: principios</h2>${PRINCIPIOS.map(([t,d])=>`<details class="c"><summary>${t}</summary><p>${d}</p></details>`).join('')}<h2>🧪 Academia: técnicas</h2>${Object.values(TEC).filter(t=>!t.oculto).map(t=>`<details class="c"><summary>${t.ic} ${t.n}</summary><p>${t.que}</p><p class="s">${t.por}<br>Evidencia: ${t.ev}. Nivel: ${['todos','intermedio','avanzado'][t.niv]}.</p></details>`).join('')}`;
