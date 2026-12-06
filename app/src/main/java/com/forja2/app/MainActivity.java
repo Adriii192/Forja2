@@ -21,6 +21,14 @@ public class MainActivity extends Activity {
 
   /* funciones que la página local puede pedir al móvil */
   class Puente {
+    @JavascriptInterface public void recordarAgua(boolean activo) {
+      runOnUiThread(() -> {
+        if (activo && android.os.Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+          requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
+        Agua.programa(MainActivity.this, activo);
+      });
+    }
     @JavascriptInterface public void decir(String texto) {
       if (vozLista) voz.speak(texto, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "forja");
     }

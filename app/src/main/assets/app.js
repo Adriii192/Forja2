@@ -87,13 +87,6 @@ const evita=()=>varios('evita',['fruta','lácteos','huevo','pescado','carne','po
 function fiesta(){for(let i=0;i<60;i++){const e=document.createElement('span');e.className='confeti';e.textContent=['🎉','💪','⭐','🔥'][i%4];e.style.left=Math.random()*95+'%';e.style.animationDelay=Math.random()*.7+'s';document.body.append(e);setTimeout(()=>e.remove(),3200)}}
 function descanso(s){clearInterval(reloj);const fin=Date.now()+s*1000,id=fin;entra('descanso');const f=()=>{resta=Math.max(0,Math.ceil((fin-Date.now())/1000));if($('#t'))$('#t').textContent=resta?'😮‍💨 Descanso '+resta+' s':'¡Go! 💥';if(resta<s)segundo(resta,id);if(!resta){clearInterval(reloj);entra('trabajo');navigator.vibrate&&navigator.vibrate(400)}};f();reloj=setInterval(f,250)}
 /* nutrición */
-function metas(){
- const tmb=10*S.peso+6.25*S.altura-5*S.edad+(S.sexo==='Masculino'?5:-161);
- const gasto=tmb*(1.3+.05*Math.min(S.dias,6));
- const g=S.metas.includes('Ganar músculo'),p=S.metas.includes('Perder grasa');
- const k=Math.max(tmb,gasto*(g&&p?.9:p?.82:g?1.08:1));
- const pr=Math.round(1.8*Math.min(S.peso,S.objetivo||S.peso)),gr=Math.round(k*.28/9);
- return{k:Math.round(k),p:pr,gr,h:Math.max(0,Math.round((k-pr*4-gr*9)/4))}}
 const CERO=()=>({k:0,p:0,h:0,gr:0});
 const mas=(a,x,g)=>{a.k+=x[0]*g/100;a.p+=x[1]*g/100;a.h+=x[2]*g/100;a.gr+=x[3]*g/100;return a};
 const suma=()=>desayunoCalc().reduce((a,x)=>mas(a,[x.k,x.p,x.h,x.gr],x.g),CERO());
@@ -214,7 +207,7 @@ function plato(P,c){const k=P.f+c.t;if(!c.r)return `<div class="c">${c.nombre}: 
  <button class="${editar[ed]?'on':''}" onclick="editar['${ed}']=!editar['${ed}'];render()">${editar[ed]?'✅ Listo':'✏️ Cambiar ingredientes o gramos'}</button>${tocado?`<button onclick="original('${ed}')">↩️ Receta original</button>`:''}
  <details class="otros" data-k="o${k}"><summary>🔄 Quiero otro plato</summary>${c.ops.map(r=>`<button class="op ${r===c.r?'on':''}" onclick="escoge('${k}','${r.n}')"><i>${r.ic}</i><span>${r.n}</span></button>`).join('')}<button onclick="otra('${k}')">Ver otras opciones</button></details></details>`}
 function vMenu(P,total){const quedan=P.obj.k-total.k;
- return `${dias7()}<div class="heroe"><div><small>Tu día${S.inten[P.f]==='Intenso'?' (+150 por entreno intenso)':''}</small><h1>${Math.round(total.k)} de ${P.obj.k} kcal</h1><small>${Math.abs(quedan)<P.obj.k*.1?'✅ Menú en objetivo':quedan<0?'Algo por encima. No hace falta compensar.':'Se queda corto: activa un tentempié.'}</small></div></div>
+ return `${faseCard()}${aguaCard()}${dias7()}<div class="heroe"><div><small>Tu día${S.inten[P.f]==='Intenso'?' (+150 por entreno intenso)':''}</small><h1>${Math.round(total.k)} de ${P.obj.k} kcal</h1><small>${Math.abs(quedan)<P.obj.k*.1?'✅ Menú en objetivo':quedan<0?'Algo por encima. No hace falta compensar.':'Se queda corto: activa un tentempié.'}</small></div></div>
  <div class="macros">${[['Proteína','p','#ff5d8f'],['Hidratos','h','#ffd43b'],['Grasa','gr','#4fd1ff']].map(([n,k,c])=>`<div>${n}<b>${Math.round(total[k])}/${P.obj[k]} g</b><div class="barra"><div style="width:${Math.min(100,total[k]/P.obj[k]*100)}%;background:${c}"></div></div></div>`).join('')}</div>
  <p class="s">👇 Toca una comida para ver gramos y preparación.</p>
  ${P.propio&&!P.ay?`<details class="ej" data-k="midesayuno" style="--z:#ffd43b"><summary class="cab"><i>☀️</i><div><small>Desayuno · ${Math.round(suma().k)} kcal</small><b>Mi desayuno</b></div><em>▾</em></summary><ul>${desayunoCalc().map(x=>`<li>${esc(x.n)}: <b>${x.g} g</b></li>`).join('')}</ul><button onclick="ve('mio')">✏️ Editarlo</button></details>`:''}
@@ -243,13 +236,13 @@ function nuevoDes(){S.desayuno=[...S.desayuno,{n:'Nuevo alimento',g:100,k:0,p:0,
 function quitaDes(i){document.querySelector(`[data-k="des${i}"]`).open=false;S.desayuno.splice(i,1);guarda();render()}
 function foto(f){if(!f)return;const im=new Image();im.onload=()=>{const e=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*e;c.height=im.height*e;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.fotos=[...S.fotos,c.toDataURL('image/jpeg',.7)];guarda();render()};im.src=URL.createObjectURL(f)}
 
-function progreso(){return `<h1>Progreso</h1><small>Peso de hoy (kg)</small><input type="number" step="any" onchange="apunta(+this.value)">
+function progreso(){return `<h1>Progreso</h1>${motivacion()}<small>Peso de hoy (kg)</small><input type="number" step="any" onchange="apunta(+this.value)">
  ${S.pesos.slice(-10).reverse().map(p=>`<div class="c">${p.f}: ${p.kg} kg</div>`).join('')}<h2>Entrenamientos</h2>
  ${S.historial.slice().reverse().map(h=>`<div class="c"><b>${new Date(h.f).toLocaleDateString('es')} · ${h.min} min${h.modo?' · '+h.modo:''}</b><br><small>${h.ej.map(e=>e.n+(e.kg?` (${e.kg} kg)`:'')+(e.reps?.some(v=>v)?': '+e.reps.join('/')+(e.seg?' s':''):'')).join(', ')}</small></div>`).join('')||'<p>Aún no hay ninguno.</p>'}`}
 function apunta(k){if(k>0){S.pesos=[...S.pesos.filter(p=>p.f!==hoy()),{f:hoy(),kg:k}];S.peso=k;guarda();render()}}
 function ajustes(){return `<h1>Ajustes</h1>${ajustesSonido()}<button class="p" onclick="S.ok=false;paso=1;visto=-1;render()">Editar mis datos y objetivos</button><h2>💾 Copia de seguridad</h2><div class="c"><button onclick="exporta()">Guardar copia</button><p class="s">Puedes guardarla en Drive. Incluye datos personales: no la compartas.</p><small>Recuperar una copia</small><input type="file" onchange="importa(this.files[0])"></div><button onclick="buscaVersion(true)">🔄 Buscar actualización</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
 let dir='der',visto=-1;
-function mueve(n){if(n>0&&PASOS_REQ[paso]&&!PASOS_REQ[paso]())return aviso();if(n>0&&S.exp&&paso>=PASO_EVAL)S.nivel=nivelCalc();dir=n>0?'der':'izq';if(paso+n>=PASOS.length){S.ok=true;vista='hoy';visto=-1;guarda()}else paso=Math.max(0,paso+n);render();scrollTo(0,0)}
+function mueve(n){if(n>0&&PASOS_REQ[paso]&&!PASOS_REQ[paso]())return aviso();if(n>0&&paso===7){S.faseNut='';S.ajusteK=0}if(n>0&&S.exp&&paso>=PASO_EVAL)S.nivel=nivelCalc();dir=n>0?'der':'izq';if(paso+n>=PASOS.length){S.ok=true;vista='hoy';visto=-1;guarda()}else paso=Math.max(0,paso+n);render();scrollTo(0,0)}
 const PASO_EVAL=9;
 const PASOS_REQ={7:()=>S.metas.length,9:()=>S.exp};
 const aviso=()=>alert(paso===7?'Elige al menos un objetivo.':'Elige una opción.');
