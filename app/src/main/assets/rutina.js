@@ -170,7 +170,8 @@ function guia(){const r=rutina(tiempo||S.min),pasos=[['Prepárate',10]],f=r.fina
  for(let k=0;k<v;k++){lista.forEach((e,i)=>{pasos.push([`🔥 ${e.n} · vuelta ${k+1}/${v}`,tr]);pasos.push([`😮‍💨 Pausa${lista[i+1]?' · ahora '+lista[i+1].n:''}`,pa])});if(!f&&k<v-1)pasos.push(['💧 Descanso entre vueltas',r.desc])}
  reloj_pasos(pasos,'¡Intervalos completados! 🎉')}
 function reloj_pasos(pasos,fin_txt){clearInterval(reloj);window.Android?.pantalla?.(true);let p=0,fin=Date.now()+pasos[0][1]*1000;
- const f=()=>{if(Date.now()>=fin){p++;navigator.vibrate&&navigator.vibrate([200,100,200]);if(p>=pasos.length){para();if($('#t'))$('#t').textContent=fin_txt;return}fin+=pasos[p][1]*1000}
+ const id=fin,f=()=>{if(Date.now()>=fin){p++;navigator.vibrate&&navigator.vibrate([200,100,200]);if(p>=pasos.length){para();entra('fin');if($('#t'))$('#t').textContent=fin_txt;return}fin+=pasos[p][1]*1000;entra(tipoPaso(pasos[p][0]))}
+  const q=Math.ceil((fin-Date.now())/1000);if(q<pasos[p][1])segundo(q,id+'-'+p);
   if($('#t'))$('#t').textContent=`${pasos[p][0]} · ${Math.max(0,Math.ceil((fin-Date.now())/1000))} s (toca para parar)`};f();reloj=setInterval(f,250)}
 const cronometro=s=>reloj_pasos([['Colócate',5],['¡Aguanta! 💥',s]],'¡Hecho! ✅');
 const anterior=n=>{for(let i=S.historial.length-1;i>=0;i--){const x=S.historial[i].ej.find(e=>e.n===n);if(x&&x.reps?.some(v=>v))return x}};
@@ -235,6 +236,7 @@ function hoyV(){
  ${dolorHoy()}${elige(r,t)}
  <div class="modo"><i>${MODOS[tipos()[0]].ic}</i><div><b>${r.titulo} · unos ${r.usa} min de ${t}</b><small>${r.calienta} min calentando · ${r.items.length} ejercicios${f?` · final de ${f.min} min`:''}${r.suave?` · ${r.suave.min} min de cardio suave`:''}${r.frio?` · ${r.frio} min estirando`:''}</small></div></div>
  ${r.omitidos?.length?`<p class="s">⚠️ Con este tiempo no cabe: ${r.omitidos.join(', ')}. Sube los minutos o quita algún tipo.</p>`:''}
+ ${fila_('musica','🎵','Música',audio.paused?(S.pista||'Elige tu música'):'▶ '+(S.pista||''),musicaCuerpo())}
  <button class="p" onclick="document.getElementById('entreno').scrollIntoView({behavior:'smooth'})">▶️ Empezar</button>
  <details id="entreno" class="c"><summary>🔥 Calentamiento (${r.calienta} min)</summary><ul>${calentamiento(r).map(x=>`<li>${x}</li>`).join('')}</ul></details>
  ${r.modo==='HIIT'?'<button class="p" onclick="guia()">▶️ Empezar reloj HIIT</button>':''}
@@ -265,4 +267,4 @@ function planV(){const s=semana(),h=hechosPlan();
  <h2>Ciclo de 4 semanas</h2>${FASES.map(([n,d],i)=>`<div class="c" style="${i===fase()?'border:2px solid var(--acento)':''}"><b>Semana ${i+1}: ${n}</b><br><small>${d}</small></div>`).join('')}<p class="s">Avanzas de semana al completar tus ${S.dias} sesiones del plan. Cada ciclo rota algunos ejercicios.</p>
  ${academia()}<h2>Consejos para ti</h2>${consejos().map(([t,d])=>`<details class="c"><summary>${t}</summary><p>${d}</p></details>`).join('')}`}
 
-cargaProductos();pinta();render();buscaVersion();
+cargaProductos();cargaMusica();pinta();render();buscaVersion();

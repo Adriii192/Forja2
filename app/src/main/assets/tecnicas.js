@@ -81,10 +81,13 @@ function bloquesTec(libre,usados,sel,max){
 let coach=null;
 function empiezaTec(i){const r=rutina(tiempo||S.min),x=r.items[i];para();coach={l:[T(5,'Prepárate'),...x.pasos],p:0,i,nombre:x.e.n};window.Android?.pantalla?.(true);paso_tec()}
 function paso_tec(){clearInterval(reloj);if(!coach)return;const s=coach.l[coach.p];
- if(!s){const i=coach.i,m=coach.marcas;para();(m||[i+'-0']).forEach(k=>hechas[k]=true);render();avance();if($('#t'))$('#t').textContent='¡Bloque completado! 💥';return}
+ if(!s){const i=coach.i,m=coach.marcas;para();entra('fin');(m||[i+'-0']).forEach(k=>hechas[k]=true);render();avance();if($('#t'))$('#t').textContent='¡Bloque completado! 💥';return}
  const pinta_=t=>{if($('#t'))$('#t').innerHTML=`<small>${esc(coach.nombre)} · ${coach.p+1}/${coach.l.length}</small><br>${t}<br><span class="salir" onclick="event.stopPropagation();para()">✖ Parar</span>`};
+ const tipo=s.w?'trabajo':tipoPaso(s.t),antes=coach.l[coach.p-1];
+ /* anuncia cada cambio de fase; entre dos series seguidas no repite */
+ if(coach.dicho!==coach.p){coach.dicho=coach.p;if(antes&&(tipo!=='trabajo'||!antes.w))entra(tipo)}
  if(s.w){pinta_(`${s.t}<br><u>Toca aquí al terminar</u>`);return}
- const fin=Date.now()+s.s*1000;const f=()=>{const q=Math.ceil((fin-Date.now())/1000);if(q<=0){navigator.vibrate&&navigator.vibrate([200,100,200]);coach.p++;paso_tec()}else pinta_(`${s.t} · ${q} s`)};reloj=setInterval(f,250);f()}
+ const fin=Date.now()+s.s*1000;const f=()=>{const q=Math.ceil((fin-Date.now())/1000);if(q<s.s)segundo(q,fin);if(q<=0){navigator.vibrate&&navigator.vibrate([200,100,200]);coach.p++;paso_tec()}else pinta_(`${s.t} · ${q} s`)};reloj=setInterval(f,250);f()}
 function tocaReloj(){if(!coach)return para();if(coach.l[coach.p]?.w){coach.p++;paso_tec()}}
 function ponTec(k){S.tec=k;abierto='';limpiaSesion();guarda();render()}
 function tarjetaTec(x,i){const t=TEC[x.k],e=x.e,z=ZONA[e.z];

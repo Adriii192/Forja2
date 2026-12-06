@@ -19,6 +19,8 @@ jobs:
         run: |
           test -n "$FIRMA" || { echo "::error::Faltan los secretos FIRMA y CLAVE"; exit 1; }
           echo "$FIRMA" | tr -d ' \r\n' | base64 -d > app/forja2.jks
+      - name: Música
+        run: bash herramientas/musica.sh
       - name: Compilar
         env:
           CLAVE: ${{ secrets.CLAVE }}

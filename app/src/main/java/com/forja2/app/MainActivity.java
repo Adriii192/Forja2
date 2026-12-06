@@ -14,11 +14,16 @@ public class MainActivity extends Activity {
   private WebView web;
   private ValueCallback<Uri[]> pendiente;
   private String copia;
+  private android.speech.tts.TextToSpeech voz;
+  private boolean vozLista;
 
   private void js(String codigo) { runOnUiThread(() -> web.evaluateJavascript(codigo, null)); }
 
   /* funciones que la página local puede pedir al móvil */
   class Puente {
+    @JavascriptInterface public void decir(String texto) {
+      if (vozLista) voz.speak(texto, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "forja");
+    }
     @JavascriptInterface public int version() {
       try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
       catch (Exception e) { return 0; }
@@ -52,6 +57,14 @@ public class MainActivity extends Activity {
     web = new WebView(this);
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setDomStorageEnabled(true);
+    web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+    voz = new android.speech.tts.TextToSpeech(this, estado -> {
+      if (estado == android.speech.tts.TextToSpeech.SUCCESS) {
+        voz.setLanguage(new java.util.Locale("es", "ES"));
+        voz.setSpeechRate(1.15f);
+        vozLista = true;
+      }
+    });
     web.setWebViewClient(new WebViewClient());
     web.addJavascriptInterface(new Puente(), "Android");
     web.setWebChromeClient(new WebChromeClient() {
@@ -65,6 +78,11 @@ public class MainActivity extends Activity {
     });
     setContentView(web);
     web.loadUrl("file:///android_asset/index.html");
+  }
+
+  @Override protected void onDestroy() {
+    if (voz != null) voz.shutdown();
+    super.onDestroy();
   }
 
   @Override protected void onActivityResult(int req, int res, Intent data) {
