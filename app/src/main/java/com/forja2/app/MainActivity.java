@@ -26,6 +26,21 @@ public class MainActivity extends Activity {
         .putString("wdis", diseno).putInt("walfa", opacidad).apply();
       WidgetPasos.pinta(MainActivity.this);
     }
+    @JavascriptInterface public void widgetFondo(String fondo2, String deco) {
+      Pasos.pref(MainActivity.this).edit().putString("wfondo2", fondo2).putString("wdec", deco).apply();
+    }
+    @JavascriptInterface public String pasosHist() { return Pasos.pref(MainActivity.this).getString("hist", "{}"); }
+    @JavascriptInterface public boolean widgetPuesto() {
+      android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+      return m.getAppWidgetIds(new android.content.ComponentName(MainActivity.this, WidgetPasos.class)).length > 0;
+    }
+    @JavascriptInterface public boolean anadirWidget() {
+      try {
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+        if (!m.isRequestPinAppWidgetSupported()) return false;
+        return m.requestPinAppWidget(new android.content.ComponentName(MainActivity.this, WidgetPasos.class), null, null);
+      } catch (Exception e) { return false; }
+    }
     @JavascriptInterface public void widgetDatos(float peso, float altura, float extraKm, float extraKcal) {
       Pasos.pref(MainActivity.this).edit().putFloat("wpeso", peso).putFloat("walt", altura).putFloat("wkm", extraKm)
         .putFloat("wkcal", extraKcal).putString("wdia", Pasos.hoy()).apply();

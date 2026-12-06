@@ -238,7 +238,7 @@ function nuevoDes(){S.desayuno=[...S.desayuno,{n:'Nuevo alimento',g:100,k:0,p:0,
 function quitaDes(i){document.querySelector(`[data-k="des${i}"]`).open=false;S.desayuno.splice(i,1);guarda();render()}
 function foto(f){if(!f)return;const im=new Image();im.onload=()=>{const e=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*e;c.height=im.height*e;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.fotos=[...S.fotos,c.toDataURL('image/jpeg',.7)];guarda();render()};im.src=URL.createObjectURL(f)}
 
-function progreso(){return `<h1>Progreso</h1>${actCard()}<small>Peso de hoy (kg)</small><input type="number" step="any" onchange="apunta(+this.value)">
+function progreso(){return `${avisoWidget()}<h1>Progreso</h1>${actCard()}${grafCard('p')}${grafCard('e')}<small>Peso de hoy (kg)</small><input type="number" step="any" onchange="apunta(+this.value)">
  ${S.pesos.slice(-10).reverse().map(p=>`<div class="c">${p.f}: ${p.kg} kg</div>`).join('')}${motivacion()}<h2>Entrenamientos</h2>
  ${S.historial.slice().reverse().map(h=>`<div class="c"><b>${new Date(h.f).toLocaleDateString('es')} · ${h.min} min${h.modo?' · '+h.modo:''}</b><br><small>${h.ej.map(e=>e.n+(e.kg?` (${e.kg} kg)`:'')+(e.reps?.some(v=>v)?': '+e.reps.join('/')+(e.seg?' s':''):'')).join(', ')}</small></div>`).join('')||'<p>Aún no hay ninguno.</p>'}`}
 function apunta(k){if(k>0){S.pesos=[...S.pesos.filter(p=>p.f!==hoy()),{f:hoy(),kg:k}];S.peso=k;guarda();render()}}

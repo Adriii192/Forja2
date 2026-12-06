@@ -30,10 +30,20 @@ public class Pasos extends BroadcastReceiver {
   }
 
   /* pasos de hoy a partir del contador */
+  static void guardaHist(Context c, String dia, long n) {
+    if (dia == null || dia.isEmpty() || n <= 0) return;
+    try {
+      org.json.JSONObject o = new org.json.JSONObject(pref(c).getString("hist", "{}"));
+      o.put(dia, n);
+      pref(c).edit().putString("hist", o.toString()).apply();
+    } catch (Exception e) {}
+  }
+
   static long hoyPasos(Context c, float contador) {
     SharedPreferences p = pref(c);
     String d = hoy();
-    if (!d.equals(p.getString("pdia", ""))) {        // primer dato del día: empieza aquí
+    if (!d.equals(p.getString("pdia", ""))) {
+      guardaHist(c, p.getString("pdia", ""), p.getLong("pult", 0));        // primer dato del día: empieza aquí
       p.edit().putString("pdia", d).putFloat("pbase", contador).putLong("pprev", 0).apply();
     }
     float base = p.getFloat("pbase", 0);
@@ -63,6 +73,8 @@ public class Pasos extends BroadcastReceiver {
       return;
     }
     PendingResult r = goAsync();
-    if (!lee(c, v -> { pref(c).edit().putString("pdia", hoy()).putFloat("pbase", v).putLong("pprev", 0).putLong("pult", 0).apply(); WidgetPasos.pinta(c); r.finish(); })) r.finish();
+    if (!lee(c, v -> { SharedPreferences q = pref(c); String viejo = q.getString("pdia", "");
+      if (!viejo.isEmpty() && !viejo.equals(hoy())) { float b = q.getFloat("pbase", 0); guardaHist(c, viejo, q.getLong("pprev", 0) + (long) (v >= b ? v - b : v)); }
+      pref(c).edit().putString("pdia", hoy()).putFloat("pbase", v).putLong("pprev", 0).putLong("pult", 0).apply(); WidgetPasos.pinta(c); r.finish(); })) r.finish();
   }
 }
