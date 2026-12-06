@@ -210,7 +210,7 @@ function abre(k){abierto=abierto===k?'':k;render()}
 const dolorHoy=()=>{const l=S.lesiones.filter(x=>S.aveces.includes(x));return l.length?`<div class="c"><b>🩹 ¿Te molesta algo hoy?</b><p class="s">Toca solo lo que te duela. Lo demás se entrena normal.</p>${l.map(x=>`<button class="${(S.molesta[hoy()]||[]).includes(x)?'on':''}" onclick="hoyDuele('${x}')">${x}</button>`).join('')}</div>`:''};
 const fila_=(k,ic,titulo,valor,cuerpo)=>`<div class="sel ${abierto===k?'abierta':''}"><button class="cabsel" aria-expanded="${abierto===k}" onclick="abre('${k}')"><i>${ic}</i><span><small>${titulo}</small><b>${valor}</b></span><em>${abierto===k?'▲':'▼'}</em></button>${abierto===k?`<div class="opc">${cuerpo}</div>`:''}</div>`;
 const opcion=(on,accion,titulo,d)=>`<button class="op2 ${on?'on':''}" onclick="${accion}"><b>${titulo}</b>${d?`<small>${d}</small>`:''}</button>`;
-function elige(r,t){const z=S.zonas;return `<h2>Elige y empieza</h2>
+function eligeEntreno(r,t){const z=S.zonas;return `<h2>Elige y empieza</h2>
  ${fila_('modo',MODOS[tipos()[0]].ic,'Entrenos (puedes combinar varios)',tipos().join(' + '),'<p class="s">Toca para añadir o quitar.</p>'+Object.entries(MODOS).map(([n,x])=>opcion(tipos().includes(n),`ponModo('${n}')`,(tipos().includes(n)?'✅ ':'⬜ ')+x.ic+' '+n,x.d)).join('')+'<button onclick="mixto()">🎲 Mixto: fuerza + técnicas + circuito</button><button class="p" onclick="abre(\'modo\')">Listo ✔</button>')}
  ${tipos().length===1&&['Circuito','HIIT'].includes(tipos()[0])?'':fila_('enf',ENFOQUES[enfoque()].ic,'Enfoque',enfoque(),Object.entries(ENFOQUES).map(([n,x])=>opcion(enfoque()===n,`ponEnfoque('${n}')`,x.ic+' '+n,x.d)).join(''))}
  ${fila_('tiempo','⏱️','Tiempo que tienes',t+' minutos',`<div class="zonas">${[10,15,20,30,45,60,75,90].map(m=>`<button class="${t===m?'on':''}" onclick="pone(${m})">${m} min</button>`).join('')}</div><input type="number" min="8" max="150" placeholder="Otros minutos" onchange="pone(Math.max(8,Math.min(150,+this.value||S.min)))">`)}
@@ -233,7 +233,7 @@ function hoyV(){
  return `<div class="heroe"><div><small>Hola, ${esc(S.nombre||'atleta')} 👋</small><h1>${FRASES[(new Date().getDate()+S.historial.length)%FRASES.length]}</h1><span class="chip">🔥 ${racha()} semanas seguidas</span><span class="chip">🏅 ${S.historial.length} entrenos</span></div><div class="aro" style="--p:${pc}"><b>${sem}/${S.dias}</b><small>semana</small></div></div>
  ${S.exp?'':`<div class="c"><b>📋 Haz tu evaluación</b><p class="s">Son 7 preguntas (experiencia, test físico, prioridades, estilo y salud) para ajustar el plan a ti.</p><button class="p" onclick="evalua()">Empezar evaluación</button></div>`}
  ${cuidado()?'<div class="c">⚠️ Has marcado un aviso de salud: consulta con tu médico antes de entrenar fuerte. El plan queda en Suave.</div>':''}
- ${dolorHoy()}${elige(r,t)}
+ ${dolorHoy()}${eligeEntreno(r,t)}
  <div class="modo"><i>${MODOS[tipos()[0]].ic}</i><div><b>${r.titulo} · unos ${r.usa} min de ${t}</b><small>${r.calienta} min calentando · ${r.items.length} ejercicios${f?` · final de ${f.min} min`:''}${r.suave?` · ${r.suave.min} min de cardio suave`:''}${r.frio?` · ${r.frio} min estirando`:''}</small></div></div>
  ${r.omitidos?.length?`<p class="s">⚠️ Con este tiempo no cabe: ${r.omitidos.join(', ')}. Sube los minutos o quita algún tipo.</p>`:''}
  ${fila_('musica','🎵','Música',audio.paused?(S.pista||'Elige tu música'):'▶ '+(S.pista||''),musicaCuerpo())}

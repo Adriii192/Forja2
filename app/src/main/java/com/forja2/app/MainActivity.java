@@ -76,6 +76,18 @@ public class MainActivity extends Activity {
     web.setWebViewClient(new WebViewClient());
     web.addJavascriptInterface(new Puente(), "Android");
     web.setWebChromeClient(new WebChromeClient() {
+      /* avisos sin el título "La página file:// dice" */
+      @Override public boolean onJsAlert(WebView v, String url, String msg, JsResult r) {
+        new android.app.AlertDialog.Builder(MainActivity.this).setMessage(msg)
+          .setPositiveButton("Aceptar", (d, w) -> r.confirm()).setOnCancelListener(d -> r.cancel()).show();
+        return true;
+      }
+      @Override public boolean onJsConfirm(WebView v, String url, String msg, JsResult r) {
+        new android.app.AlertDialog.Builder(MainActivity.this).setMessage(msg)
+          .setPositiveButton("Aceptar", (d, w) -> r.confirm()).setNegativeButton("Cancelar", (d, w) -> r.cancel())
+          .setOnCancelListener(d -> r.cancel()).show();
+        return true;
+      }
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (pendiente != null) pendiente.onReceiveValue(null);
         pendiente = cb;
