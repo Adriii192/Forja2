@@ -1,6 +1,6 @@
 /* ===== Plan de entrenamiento ===== */
 const INTEN={Suave:{ic:'🌤️',d:'Lejos del límite'},Normal:{ic:'💪',d:'A 2 reps del fallo'},Intenso:{ic:'🔥',d:'Casi al fallo'}};
-const MODOS={Fuerza:{ic:'🏋️',d:'Tu plan'},Circuito:{ic:'🌀',d:'Vueltas seguidas'},HIIT:{ic:'⚡',d:'Intervalos con reloj'}};
+const MODOS={Fuerza:{ic:'🏋️',d:'Tu plan'},Circuito:{ic:'🌀',d:'Vueltas seguidas'},HIIT:{ic:'⚡',d:'Intervalos con reloj'},'Técnicas':{ic:'🧪',d:'Pirámides y más'}};
 const ZONAS=['piernas','pecho','espalda','hombros','brazos','abdomen','cardio'];
 const PAT={pec:['Press en banco con mancuernas','Press de pecho en suelo','Flexiones','Flexiones declinadas','Flexiones abiertas','Flexiones inclinadas','Aperturas en suelo','Flexiones en pared'],
  hom:['Press de hombro sentado','Press Arnold','Flexiones en pica','Press de hombro con goma'],
@@ -106,7 +106,7 @@ function plan_vueltas(min){
  const libre=Math.floor(extra+hueco-usado),suave=libre>=4?listaCardio(9).filter(e=>dif(e)<3).pop():null;
  return{modo,clave:'',titulo:modo,items,calienta:w,frio:0,final:null,suave:suave&&{e:suave,min:libre},series,desc,trabajo,pausa,usa:Math.round(w+usado+(suave?libre:0))}
 }
-const rutina=min=>S.modo==='Fuerza'?plan_fuerza(min):plan_vueltas(min);
+const rutina=min=>S.modo==='Fuerza'?plan_fuerza(min):S.modo==='Técnicas'?plan_tec(min):plan_vueltas(min);
 
 function cambiaEj(i,n){cambios[i]=n;for(const k in hechas)if(k.startsWith(i+'-'))delete hechas[k];render()}
 function limpiaSesion(){hechas={};cambios={};para()}
@@ -114,7 +114,7 @@ function ponInten(v){if(cuidado())return alert('Por lo que marcaste en salud, en
 function ponModo(v){S.modo=v;limpiaSesion();guarda();render()}
 function ponDia(k){S.diaSel=k;limpiaSesion();guarda();render()}
 function zona(z){limpiaSesion();if(z){marca('zonas',z)}else{S.zonas=[];guarda();render()}}
-function para(){clearInterval(reloj);window.Android?.pantalla?.(false);if($('#t'))$('#t').textContent=''}
+function para(){clearInterval(reloj);coach=null;window.Android?.pantalla?.(false);if($('#t'))$('#t').textContent=''}
 /* reloj guiado de intervalos */
 function guia(){const r=rutina(tiempo||S.min),pasos=[['Prepárate',10]],f=r.final;
  const lista=f?f.lista:r.items.map(x=>x.e),v=f?f.vueltas:r.series,tr=f?f.trabajo:r.trabajo,pa=f?f.pausa:r.pausa;
@@ -161,22 +161,23 @@ function hoyV(){
  return `<div class="heroe"><div><small>Hola, ${esc(S.nombre||'atleta')} 👋</small><h1>${FRASES[(new Date().getDate()+S.historial.length)%FRASES.length]}</h1><span class="chip">🔥 ${racha()} semanas seguidas</span><span class="chip">🏅 ${S.historial.length} entrenos</span></div><div class="aro" style="--p:${pc}"><b>${sem}/${S.dias}</b><small>semana</small></div></div>
  ${S.exp?'':`<div class="c"><b>📋 Haz tu evaluación</b><p class="s">Son 7 preguntas (experiencia, test físico, prioridades, estilo y salud) para ajustar el plan a ti.</p><button class="p" onclick="evalua()">Empezar evaluación</button></div>`}
  ${cuidado()?'<div class="c">⚠️ Has marcado un aviso de salud: consulta con tu médico antes de entrenar fuerte. El plan queda en Suave.</div>':''}
- <h2>🧭 Tipo de entrenamiento</h2><div class="tira tres">${Object.entries(MODOS).map(([n,x])=>`<button class="${S.modo===n?'on':''}" onclick="ponModo('${n}')"><b>${x.ic}</b>${n}<small>${x.d}</small></button>`).join('')}</div>
+ <h2>🧭 Tipo de entrenamiento</h2><div class="tira tres cuatro">${Object.entries(MODOS).map(([n,x])=>`<button class="${S.modo===n?'on':''}" onclick="ponModo('${n}')"><b>${x.ic}</b>${n}<small>${x.d}</small></button>`).join('')}</div>
  ${S.modo==='Fuerza'&&!S.zonas.length?`<h2>📅 Sesión de hoy · semana ${FASES[fase()][0].toLowerCase()}</h2><div class="zonas">${[...new Set(semana())].map(k=>`<button class="${r.clave===k?'on':''}" onclick="ponDia('${k}')">${DIAS[k].n}</button>`).join('')}</div>`:''}
+ ${S.modo==='Técnicas'?selectorTec(r):''}
  <h2>🎯 ¿Qué quieres trabajar?</h2><div class="zonas"><button class="${S.zonas.length?'':'on'}" onclick="zona()">📅 Según plan</button>${ZONAS.map(z=>`<button class="${S.zonas.includes(z)?'on':''}" onclick="zona('${z}')">${ZONA[z][0]} ${z}</button>`).join('')}</div>
  <h2>🎚️ ¿Cómo quieres entrenar hoy?</h2><div class="tira tres">${Object.entries(INTEN).map(([n,x])=>`<button class="${inten()===n?'on':''}" onclick="ponInten('${n}')"><b>${x.ic}</b>${n}<small>${x.d}</small></button>`).join('')}</div>
  <h2>⏱️ ¿Cuánto tiempo tienes?</h2><div class="tira">${[10,15,20,30,45,60,75,90].map(m=>`<button class="${t===m?'on':''}" onclick="pone(${m})"><b>${m}</b><small>min</small></button>`).join('')}</div>
  <input type="number" min="8" max="150" placeholder="Otros minutos" onchange="pone(Math.max(8,Math.min(150,+this.value||S.min)))">
- <div class="modo"><i>${MODOS[r.modo].ic}</i><div><b>${r.titulo} · unos ${r.usa} min de ${t}</b><small>${r.calienta} min calentando · ${r.items.length} ejercicios · ${r.items.reduce((a,x)=>a+x.series,0)} series en total${f?` · final de ${f.min} min`:''}${r.suave?` · ${r.suave.min} min de cardio suave`:''}${r.frio?` · ${r.frio} min estirando`:''}</small></div></div>
+ <div class="modo"><i>${MODOS[r.modo].ic}</i><div><b>${r.titulo} · unos ${r.usa} min de ${t}</b><small>${r.calienta} min calentando · ${r.items.length} ${r.modo==='Técnicas'?'bloques guiados · 90 s entre bloques':`ejercicios · ${r.items.reduce((a,x)=>a+x.series,0)} series en total`}${f?` · final de ${f.min} min`:''}${r.suave?` · ${r.suave.min} min de cardio suave`:''}${r.frio?` · ${r.frio} min estirando`:''}</small></div></div>
  <details class="c"><summary>🔥 Calentamiento (${r.calienta} min)</summary><ul>${calentamiento(r).map(x=>`<li>${x}</li>`).join('')}</ul></details>
  ${r.modo==='HIIT'?'<button class="p" onclick="guia()">▶️ Empezar reloj HIIT</button>':''}
  ${r.items.length?'':'<div class="c">No hay ejercicios para esas zonas con tu material y lesiones. Marca otra zona.</div>'}
  <div class="barra"><div id="av" style="width:0"></div></div><small id="avt">Toca cada serie al terminarla</small>
- ${r.items.map((x,i)=>tarjeta(x,i,r)).join('')}
+ ${r.items.map((x,i)=>r.modo==='Técnicas'?tarjetaTec(x,i):tarjeta(x,i,r)).join('')}
  ${f?`<div class="ej" style="--z:#37e6a0"><span class="chip">Final quemagrasa</span><div class="cab"><i>⚡</i><div><b>${f.vueltas} vueltas · ${f.trabajo} s fuerte / ${f.pausa} s pausa</b><small>${f.min} minutos</small></div></div>${f.lista.map(e=>`<p><b>${e.n}</b><br><small>${e.t}</small></p>${fotos(e)}`).join('')}<button class="p" onclick="guia()">▶️ Reloj del final</button><div class="series"><button class="${hechas['f-0']?'on':''}" onclick="serie(this,'f-0',0)">✓</button></div></div>`:''}
  ${r.suave?`<div class="ej" style="--z:#37e6a0"><div class="cab"><i>⚡</i><div><b>${r.suave.e.n}</b><small>${r.suave.min} minutos a ritmo cómodo</small></div></div>${fotos(r.suave.e)}<div class="series"><button class="${hechas['s-0']?'on':''}" onclick="serie(this,'s-0',0)">✓</button></div></div>`:''}
  ${r.frio?`<details class="c"><summary>🧘 Estiramientos (${r.frio} min)</summary><ul>${ESTIRA.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:''}
- <p class="s">Dolor agudo, mareo o presión en el pecho: para.</p><div id="t" onclick="para()"></div>
+ <p class="s">Dolor agudo, mareo o presión en el pecho: para.</p><div id="t" onclick="tocaReloj()"></div>
  <button class="p" onclick="termina()">Terminar entrenamiento 🏁</button>`}
 function termina(){const t=tiempo||S.min,r=rutina(t);S.historial=[...S.historial,{f:new Date().toISOString(),min:t,inten:inten(),modo:S.modo,...(r.modo==='Fuerza'&&!S.zonas.length?{plan:r.clave}:{}),ej:r.items.map(({e,seg})=>{const x=apuntes[e.n]||{r:[]};return{n:e.n,seg,kg:x.kg??(e.m==='mancuernas'?+ultimo(e.n)||0:0),reps:Array.from(x.r,v=>v||0)}})}];S.diaSel='';tiempo=null;hechas={};cambios={};apuntes={};para();vista='progreso';guarda();render();scrollTo(0,0);fiesta()}
 
@@ -195,6 +196,6 @@ function planV(){const s=semana(),h=hechosPlan();
  return `<h1>🗺️ Mi plan</h1>${S.exp?`<div class="c"><b>Nivel: ${S.nivel}</b><br><small>${S.dias} días por semana · estilo ${S.estilo||'Mixto'} · prioridad: ${focos().join(', ')}<br>Test: ${S.flex} flexiones · ${S.sent} sentadillas · ${S.planchaS} s de plancha</small><br><button onclick="evalua()">Repetir evaluación</button></div>`:'<button class="p" onclick="evalua()">Hacer mi evaluación</button>'}
  <h2>Tu semana</h2>${s.map((k,i)=>`<div class="c"><b>Día ${i+1} · ${DIAS[k].n}</b>${k===diaToca()&&i===h%s.length?' <span class="chip">Te toca</span>':''}</div>`).join('')}
  <h2>Ciclo de 4 semanas</h2>${FASES.map(([n,d],i)=>`<div class="c" style="${i===fase()?'border:2px solid var(--acento)':''}"><b>Semana ${i+1}: ${n}</b><br><small>${d}</small></div>`).join('')}<p class="s">Avanzas de semana al completar tus ${S.dias} sesiones del plan. Cada ciclo rota algunos ejercicios.</p>
- <h2>Consejos para ti</h2>${consejos().map(([t,d])=>`<details class="c"><summary>${t}</summary><p>${d}</p></details>`).join('')}`}
+ ${academia()}<h2>Consejos para ti</h2>${consejos().map(([t,d])=>`<details class="c"><summary>${t}</summary><p>${d}</p></details>`).join('')}`}
 
 cargaProductos();pinta();render();buscaVersion();
