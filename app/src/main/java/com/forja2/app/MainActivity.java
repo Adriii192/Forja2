@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void widgetFondo(String fondo2, String deco) {
       Pasos.pref(MainActivity.this).edit().putString("wfondo2", fondo2).putString("wdec", deco).apply();
     }
+    @JavascriptInterface public void widgetTam(String t) { Pasos.pref(MainActivity.this).edit().putString("wtam", t).apply(); }
     @JavascriptInterface public String pasosHist() { return Pasos.pref(MainActivity.this).getString("hist", "{}"); }
     @JavascriptInterface public boolean widgetPuesto() {
       android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);

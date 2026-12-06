@@ -48,6 +48,8 @@ public class WidgetPasos extends AppWidgetProvider {
     return b;
   }
 
+  static void tam(RemoteViews v, int id, float sp) { v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, Math.max(7f, sp)); }
+
   static void pinta(Context c) {
     AppWidgetManager m = AppWidgetManager.getInstance(c);
     int[] ids = m.getAppWidgetIds(new ComponentName(c, WidgetPasos.class));
@@ -60,7 +62,9 @@ public class WidgetPasos extends AppWidgetProvider {
     float km = pasos * altura * 0.415f / 100000f, kcal = km * peso * 0.55f;
     if (extraHoy) { km += p.getFloat("wkm", 0); kcal += p.getFloat("wkcal", 0); }
     String d = p.getString("wdis", "a");
-    int layout = d.equals("b") ? R.layout.widget_b : d.equals("c") ? R.layout.widget_c : R.layout.widget_a;
+    int layout = d.equals("b") ? R.layout.widget_b : d.equals("c") ? R.layout.widget_c : d.equals("d") ? R.layout.widget_d : R.layout.widget_a;
+    String tam = p.getString("wtam", "n");
+    float fTam = tam.equals("p") ? .8f : tam.equals("g") ? 1.2f : 1f;
     int fondo = color(p.getString("wfondo", "#141414"), 0xFF141414), texto = color(p.getString("wtexto", "#FFFFFF"), 0xFFFFFFFF),
         acento = color(p.getString("wacento", "#CCFF44"), 0xFFCCFF44);
     int alfa = Math.max(0, Math.min(255, p.getInt("walfa", 100) * 255 / 100));
@@ -75,13 +79,22 @@ public class WidgetPasos extends AppWidgetProvider {
       int wd = op.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), hd = op.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110);
       int bw = Math.max(200, Math.min(720, Math.round(wd * dens))), bh = Math.max(80, Math.min(480, Math.round(hd * dens)));
       if (bw * bh > 720 * 480) bh = 480;
+      float refW = d.equals("b") ? 170f : d.equals("d") ? 110f : 250f, refH = d.equals("b") ? 110f : d.equals("c") ? 40f : d.equals("d") ? 44f : 80f;
+      float es = Math.max(.45f, Math.min(1.25f, Math.min(wd / refW, hd / refH))) * fTam;
       v.setImageViewBitmap(R.id.bg, fondo(bw, bh, fondo, fondo2, dec, acento));
       v.setInt(R.id.bg, "setImageAlpha", alfa);
       v.setTextViewText(R.id.tvPasos, String.format(new Locale("es", "ES"), "%,d", pasos));
-      v.setTextViewText(R.id.tvKm, String.format(new Locale("es", "ES"), "%.1f", km));
-      v.setTextViewText(R.id.tvKcal, String.valueOf(Math.round(kcal)));
-      for (int t : new int[]{R.id.tvPasos, R.id.tvKm, R.id.tvKcal}) v.setTextColor(t, acento);
-      for (int t : new int[]{R.id.lblPasos, R.id.lblKm, R.id.lblKcal}) v.setTextColor(t, texto);
+      boolean solo = d.equals("d");
+      if (!solo) {
+        v.setTextViewText(R.id.tvKm, String.format(new Locale("es", "ES"), "%.1f", km));
+        v.setTextViewText(R.id.tvKcal, String.valueOf(Math.round(kcal)));
+      }
+      for (int t : solo ? new int[]{R.id.tvPasos} : new int[]{R.id.tvPasos, R.id.tvKm, R.id.tvKcal}) v.setTextColor(t, acento);
+      for (int t : solo ? new int[]{R.id.lblPasos} : new int[]{R.id.lblPasos, R.id.lblKm, R.id.lblKcal}) v.setTextColor(t, texto);
+      if (d.equals("b")) { tam(v, R.id.tvPasos, 40 * es); tam(v, R.id.tvKm, 17 * es); tam(v, R.id.tvKcal, 17 * es); tam(v, R.id.lblPasos, 13 * es); tam(v, R.id.lblKm, 12 * es); tam(v, R.id.lblKcal, 12 * es); }
+      else if (d.equals("c")) { tam(v, R.id.tvPasos, 17 * es); tam(v, R.id.tvKm, 17 * es); tam(v, R.id.tvKcal, 17 * es); tam(v, R.id.lblPasos, 11 * es); tam(v, R.id.lblKm, 11 * es); tam(v, R.id.lblKcal, 11 * es); }
+      else if (d.equals("d")) { tam(v, R.id.tvPasos, 26 * es); tam(v, R.id.lblPasos, 14 * es); }
+      else { tam(v, R.id.tvPasos, 24 * es); tam(v, R.id.tvKm, 24 * es); tam(v, R.id.tvKcal, 24 * es); tam(v, R.id.lblPasos, 12 * es); tam(v, R.id.lblKm, 12 * es); tam(v, R.id.lblKcal, 12 * es); }
       v.setOnClickPendingIntent(R.id.raiz, pi);
       m.updateAppWidget(id, v);
     }
