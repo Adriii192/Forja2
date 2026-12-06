@@ -268,4 +268,4 @@ function planV(){const s=semana(),h=hechosPlan();
  <h2>Ciclo de 4 semanas</h2>${FASES.map(([n,d],i)=>`<div class="c" style="${i===fase()?'border:2px solid var(--acento)':''}"><b>Semana ${i+1}: ${n}</b><br><small>${d}</small></div>`).join('')}<p class="s">Avanzas de semana al completar tus ${S.dias} sesiones del plan. Cada ciclo rota algunos ejercicios.</p>
  ${academia()}<h2>Consejos para ti</h2>${consejos().map(([t,d])=>`<details class="c"><summary>${t}</summary><p>${d}</p></details>`).join('')}`}
 
-cargaProductos();cargaHab();cargaMusica();pinta();leePasos();document.addEventListener('visibilitychange',()=>{if(!document.hidden)leePasos()});render();buscaVersion();
+cargaProductos();cargaHab();cargaMusica();pinta();leePasos();enviaWidget();document.addEventListener('visibilitychange',()=>{if(!document.hidden)leePasos()});render();buscaVersion();

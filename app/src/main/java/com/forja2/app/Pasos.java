@@ -63,6 +63,6 @@ public class Pasos extends BroadcastReceiver {
       return;
     }
     PendingResult r = goAsync();
-    if (!lee(c, v -> { pref(c).edit().putString("pdia", hoy()).putFloat("pbase", v).putLong("pprev", 0).putLong("pult", 0).apply(); r.finish(); })) r.finish();
+    if (!lee(c, v -> { pref(c).edit().putString("pdia", hoy()).putFloat("pbase", v).putLong("pprev", 0).putLong("pult", 0).apply(); WidgetPasos.pinta(c); r.finish(); })) r.finish();
   }
 }

@@ -21,6 +21,16 @@ public class MainActivity extends Activity {
 
   /* funciones que la página local puede pedir al móvil */
   class Puente {
+    @JavascriptInterface public void widgetEstilo(String fondo, String texto, String acento, String diseno, int opacidad) {
+      Pasos.pref(MainActivity.this).edit().putString("wfondo", fondo).putString("wtexto", texto).putString("wacento", acento)
+        .putString("wdis", diseno).putInt("walfa", opacidad).apply();
+      WidgetPasos.pinta(MainActivity.this);
+    }
+    @JavascriptInterface public void widgetDatos(float peso, float altura, float extraKm, float extraKcal) {
+      Pasos.pref(MainActivity.this).edit().putFloat("wpeso", peso).putFloat("walt", altura).putFloat("wkm", extraKm)
+        .putFloat("wkcal", extraKcal).putString("wdia", Pasos.hoy()).apply();
+      WidgetPasos.pinta(MainActivity.this);
+    }
     @JavascriptInterface public void pasos() {
       runOnUiThread(() -> {
         if (android.os.Build.VERSION.SDK_INT >= 29
@@ -113,7 +123,7 @@ public class MainActivity extends Activity {
   private void leerPasos() {
     getSharedPreferences("forja", MODE_PRIVATE).edit().putBoolean("pactivo", true).apply();
     Pasos.programa(this);
-    if (!Pasos.lee(this, v -> js("pasosLeidos(" + Pasos.hoyPasos(this, v) + ")"))) js("pasosLeidos(-1)");
+    if (!Pasos.lee(this, v -> { long n = Pasos.hoyPasos(this, v); js("pasosLeidos(" + n + ")"); WidgetPasos.pinta(this); })) js("pasosLeidos(-1)");
   }
 
   @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
