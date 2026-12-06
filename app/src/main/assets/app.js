@@ -160,7 +160,7 @@ function plan(d){
  const n=Math.floor(new Date(f+'T12:00')/864e5);
  const comidas=activos.filter(([t])=>!ya.has(t)&&!(t==='d'&&propio)).map(([t,nombre,peso],i)=>{const todas=RECETAS.filter(r=>sirve(r,t)&&apta(r));if(!todas.length)return{t,nombre,peso};
   const g=n+i+(S.cambio[f+t]||0),ops=[0,1,2].map(j=>todas[(g+j)%todas.length]).filter((r,j,l)=>l.indexOf(r)===j);
-  const r=RECETAS.find(r=>r.n===S.elegida[f+t]&&sirve(r,t))||ops[0];return{t,nombre,peso,ops,r}});
+  const hab=RECETAS.find(r=>r.hab&&r.id===(S.habUsa||{})[t]&&sirve(r,t)&&apta(r)),r=RECETAS.find(r=>r.n===S.elegida[f+t]&&sirve(r,t))||hab||ops[0];if(hab&&!ops.includes(hab))ops.unshift(hab);if(ops.length>3)ops.length=3;return{t,nombre,peso,ops,r}});
  /* primero las comidas que has modificado; el resto se reparte lo que queda */
  let tot=comidas.reduce((a,c)=>a+c.peso,0);
  const tocada=c=>!!(c.r&&(S.sust[f+c.t+c.r.n]||Object.keys(S.fijo[f+c.t+c.r.n]||{}).length));
@@ -205,19 +205,20 @@ function plato(P,c){const k=P.f+c.t;if(!c.r)return `<div class="c">${c.nombre}: 
  <h3>⚖️ Qué pesar</h3>${lineas(c,editar[ed]?ed:null)}<small>Proteína ${Math.round(c.m.p)} g · Hidratos ${Math.round(c.m.h)} g · Grasa ${Math.round(c.m.gr)} g</small>
  <h3>👩‍🍳 Cómo se hace</h3><ol>${c.r.pasos.map(p=>`<li>${p}</li>`).join('')}</ol>
  <button class="${editar[ed]?'on':''}" onclick="editar['${ed}']=!editar['${ed}'];render()">${editar[ed]?'✅ Listo':'✏️ Cambiar ingredientes o gramos'}</button>${tocado?`<button onclick="original('${ed}')">↩️ Receta original</button>`:''}
+ ${c.r.hab?`<button onclick="quitaHab('${c.r.id}')">🗑️ Quitar de mis habituales</button>`:`<button onclick="guardaHab('${k}','${ed}')">⭐ Añadir como habitual</button>`}
  <details class="otros" data-k="o${k}"><summary>🔄 Quiero otro plato</summary>${c.ops.map(r=>`<button class="op ${r===c.r?'on':''}" onclick="escoge('${k}','${r.n}')"><i>${r.ic}</i><span>${r.n}</span></button>`).join('')}<button onclick="otra('${k}')">Ver otras opciones</button></details></details>`}
 function vMenu(P,total){const quedan=P.obj.k-total.k;
  return `${faseCard()}${aguaCard()}${dias7()}<div class="heroe"><div><small>Tu día${S.inten[P.f]==='Intenso'?' (+150 por entreno intenso)':''}</small><h1>${Math.round(total.k)} de ${P.obj.k} kcal</h1><small>${Math.abs(quedan)<P.obj.k*.1?'✅ Menú en objetivo':quedan<0?'Algo por encima. No hace falta compensar.':'Se queda corto: activa un tentempié.'}</small></div></div>
  <div class="macros">${[['Proteína','p','#ff5d8f'],['Hidratos','h','#ffd43b'],['Grasa','gr','#4fd1ff']].map(([n,k,c])=>`<div>${n}<b>${Math.round(total[k])}/${P.obj[k]} g</b><div class="barra"><div style="width:${Math.min(100,total[k]/P.obj[k]*100)}%;background:${c}"></div></div></div>`).join('')}</div>
  <p class="s">👇 Toca una comida para ver gramos y preparación.</p>
- ${P.propio&&!P.ay?`<details class="ej" data-k="midesayuno" style="--z:#ffd43b"><summary class="cab"><i>☀️</i><div><small>Desayuno · ${Math.round(suma().k)} kcal</small><b>Mi desayuno</b></div><em>▾</em></summary><ul>${desayunoCalc().map(x=>`<li>${esc(x.n)}: <b>${x.g} g</b></li>`).join('')}</ul><button onclick="ve('mio')">✏️ Editarlo</button></details>`:''}
+ ${P.propio&&!P.ay?`<details class="ej" data-k="midesayuno" style="--z:#ffd43b"><summary class="cab"><i>☀️</i><div><small>Desayuno · ${Math.round(suma().k)} kcal</small><b>Mi desayuno</b></div><em>▾</em></summary><ul>${desayunoCalc().map(x=>`<li>${esc(x.n)}: <b>${x.g} g</b>${x.fijo?' 📌':''}</li>`).join('')}</ul><button onclick="ve('mio')">✏️ Editarlo</button></details>`:''}
  ${P.com.length?`<div class="c">✍️ Ya apuntado: ${P.com.map(x=>esc(x.n)).join(', ')}</div>`:''}
  ${P.comidas.map(c=>plato(P,c)).join('')}
  <h3>Opciones de este día</h3>${[['x','🥪 Media mañana'],['m','🍿 Merienda']].map(([k,n])=>`<button class="${S.huecos.includes(k)?'on':''}" onclick="marca('huecos','${k}')">${n}</button>`).join('')}<button class="${P.ay?'on':''}" onclick="marca('ayunos','${P.f}')">⏳ Ayuno (sin desayuno)</button>
  <p class="s">Cantidades en crudo salvo que se indique. Valores orientativos: no sustituye a un dietista-nutricionista.</p>`}
 function vMio(){return `<h2>☀️ Mi desayuno</h2><p class="s">${S.desayuno.length?'Toca un alimento para editarlo. Se queda abierto hasta que lo cierres.':'Si siempre desayunas lo mismo, añade aquí tus alimentos.'}</p>
  ${S.desayuno.length?`<button class="${S.propio!==false?'on':''}" onclick="S.propio=true;guarda();render()">Usar el mío</button><button class="${S.propio===false?'on':''}" onclick="S.propio=false;guarda();render()">Proponme desayunos</button><button class="${S.autoDes?'on':''}" onclick="S.autoDes=!S.autoDes;guarda();render()">🧮 La app calcula gramos: ${S.autoDes?'sí':'no'}</button>`:''}
- ${S.desayuno.map((x,i)=>`<details class="c" data-k="des${i}"><summary>${esc(x.n)}</summary>${[['n','Nombre'],['g','Cantidad (g/ml)'],['k','kcal por 100'],['p','Proteína por 100'],['h','Hidratos por 100'],['gr','Grasa por 100']].map(([c,l])=>`<small>${l}</small><input value="${esc(x[c])}" ${c==='n'?'':'type="number" step="any"'} oninput="al(${i},'${c}',this.value)">`).join('')}<button class="${x.fijo?'on':''}" onclick="S.desayuno[${i}].fijo=!S.desayuno[${i}].fijo;guarda();render()">📌 Cantidad fija</button><button onclick="quitaDes(${i})">🗑️ Borrar</button><button class="p" onclick="cierra(this)">✅ Guardar y cerrar</button></details>`).join('')}
+ ${S.desayuno.map((x,i)=>`<details class="c" data-k="des${i}"><summary>${esc(x.n)}</summary>${[['n','Nombre'],['g','Cantidad (g/ml)'],['k','kcal por 100'],['p','Proteína por 100'],['h','Hidratos por 100'],['gr','Grasa por 100']].map(([c,l])=>`<small>${l}</small><input value="${esc(x[c])}" ${c==='n'?'':'type="number" step="any"'} oninput="al(${i},'${c}',this.value)">`).join('')}<button class="${x.fijo?'on':''}" onclick="S.desayuno[${i}].fijo=!S.desayuno[${i}].fijo;guarda();render()">📌 Cantidad fija: ${x.fijo?'sí (no se recalcula)':'no (la app la ajusta)'}</button><button onclick="quitaDes(${i})">🗑️ Borrar</button><button class="p" onclick="cierra(this)">✅ Guardar y cerrar</button></details>`).join('')}
  <button onclick="nuevoDes()">+ Alimento</button>${S.desayuno.length?`<button onclick="if(confirm('¿Vaciar el desayuno propio?')){S.desayuno=[];guarda();render()}">Vaciar</button>`:''}
  ${misProductos()}
  <h2>🚫 No quiero comer</h2>${evita()}
@@ -229,14 +230,15 @@ function comida(){
  P.comidas.forEach(c=>{if(c.m)for(const k in total)total[k]+=c.m[k]});
  const cuerpo=sub==='menu'?vMenu(P,total):sub==='apunta'?dias7()+registro(P):sub==='cocina'?lote(P)+'<h2>🛒 Compra</h2>'+compra():vMio();
  return `<h1>🥗 Comida</h1><div class="subs">${SUBS.map(([k,i,n])=>`<button class="${sub===k?'on':''}" onclick="ve('${k}')"><i>${i}</i>${n}</button>`).join('')}</div>${cuerpo}`}
-function al(i,c,v){S.desayuno[i]={...S.desayuno[i],[c]:c==='n'?v:+v||0};guarda()}
+/* si cambias la cantidad a mano, queda fija para que la app no la vuelva a calcular */
+function al(i,c,v){S.desayuno[i]={...S.desayuno[i],[c]:c==='n'?v:+v||0,...(c==='g'?{fijo:true}:{})};guarda()}
 function cierra(b){b.closest('details').open=false;render()}
 const claveDet=d=>d.dataset.k||d.querySelector('summary').textContent;
 function nuevoDes(){S.desayuno=[...S.desayuno,{n:'Nuevo alimento',g:100,k:0,p:0,h:0,gr:0}];guarda();render();const d=document.querySelector(`[data-k="des${S.desayuno.length-1}"]`);d.open=true}
 function quitaDes(i){document.querySelector(`[data-k="des${i}"]`).open=false;S.desayuno.splice(i,1);guarda();render()}
 function foto(f){if(!f)return;const im=new Image();im.onload=()=>{const e=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*e;c.height=im.height*e;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.fotos=[...S.fotos,c.toDataURL('image/jpeg',.7)];guarda();render()};im.src=URL.createObjectURL(f)}
 
-function progreso(){return `<h1>Progreso</h1><small>Peso de hoy (kg)</small><input type="number" step="any" onchange="apunta(+this.value)">
+function progreso(){return `<h1>Progreso</h1>${actCard()}<small>Peso de hoy (kg)</small><input type="number" step="any" onchange="apunta(+this.value)">
  ${S.pesos.slice(-10).reverse().map(p=>`<div class="c">${p.f}: ${p.kg} kg</div>`).join('')}${motivacion()}<h2>Entrenamientos</h2>
  ${S.historial.slice().reverse().map(h=>`<div class="c"><b>${new Date(h.f).toLocaleDateString('es')} · ${h.min} min${h.modo?' · '+h.modo:''}</b><br><small>${h.ej.map(e=>e.n+(e.kg?` (${e.kg} kg)`:'')+(e.reps?.some(v=>v)?': '+e.reps.join('/')+(e.seg?' s':''):'')).join(', ')}</small></div>`).join('')||'<p>Aún no hay ninguno.</p>'}`}
 function apunta(k){if(k>0){S.pesos=[...S.pesos.filter(p=>p.f!==hoy()),{f:hoy(),kg:k}];S.peso=k;guarda();render()}}

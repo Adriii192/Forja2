@@ -246,7 +246,7 @@ function hoyV(){
  ${f?`<div class="ej" style="--z:#37e6a0"><span class="chip">🔥 Circuito final quemagrasa</span><div class="cab"><i>⚡</i><div><b>${f.vueltas} vueltas · ${f.trabajo} s fuerte / ${f.pausa} s pausa</b><small>${f.min} minutos</small></div></div>${f.lista.map(e=>`<p><b>${e.n}</b><br><small>${e.t}</small></p>${fotos(e)}`).join('')}<button class="p" onclick="guia()">▶️ Reloj del final</button><div class="series"><button class="${hechas['f-0']?'on':''}" onclick="serie(this,'f-0',0)">✓</button></div></div>`:''}
  ${r.suave?`<div class="ej" style="--z:#37e6a0"><div class="cab"><i>⚡</i><div><b>${r.suave.e.n}</b><small>${r.suave.min} minutos a ritmo cómodo</small></div></div>${fotos(r.suave.e)}<div class="series"><button class="${hechas['s-0']?'on':''}" onclick="serie(this,'s-0',0)">✓</button></div></div>`:''}
  ${r.frio?`<details class="c"><summary>🧘 Estiramientos (${r.frio} min)</summary><ul>${ESTIRA.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:''}
- ${aguaCard()}
+ ${aguaCard()}${actCard()}
  <p class="s">Dolor agudo, mareo o presión en el pecho: para.</p><div id="t" onclick="tocaReloj()"></div>
  <button class="p" onclick="termina()">Terminar entrenamiento 🏁</button>`}
 function termina(){const t=tiempo||S.min,r=rutina(t);S.historial=[...S.historial,{f:new Date().toISOString(),min:t,inten:inten(),modo:tipos().join(' + '),...(r.items.some(x=>x.sec==='Fuerza')&&!S.zonas.length?{plan:r.clave}:{}),ej:r.items.map(({e,seg})=>{const x=apuntes[e.n]||{r:[]};return{n:e.n,seg,kg:x.kg??(e.m==='mancuernas'?+ultimo(e.n)||0:0),reps:Array.from(x.r,v=>v||0)}})}];S.diaSel='';tiempo=null;hechas={};cambios={};apuntes={};para();vista='progreso';guarda();render();scrollTo(0,0);fiesta()}
@@ -268,4 +268,4 @@ function planV(){const s=semana(),h=hechosPlan();
  <h2>Ciclo de 4 semanas</h2>${FASES.map(([n,d],i)=>`<div class="c" style="${i===fase()?'border:2px solid var(--acento)':''}"><b>Semana ${i+1}: ${n}</b><br><small>${d}</small></div>`).join('')}<p class="s">Avanzas de semana al completar tus ${S.dias} sesiones del plan. Cada ciclo rota algunos ejercicios.</p>
  ${academia()}<h2>Consejos para ti</h2>${consejos().map(([t,d])=>`<details class="c"><summary>${t}</summary><p>${d}</p></details>`).join('')}`}
 
-cargaProductos();cargaMusica();pinta();render();buscaVersion();
+cargaProductos();cargaHab();cargaMusica();pinta();leePasos();document.addEventListener('visibilitychange',()=>{if(!document.hidden)leePasos()});render();buscaVersion();

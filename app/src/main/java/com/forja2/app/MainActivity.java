@@ -21,6 +21,16 @@ public class MainActivity extends Activity {
 
   /* funciones que la página local puede pedir al móvil */
   class Puente {
+    @JavascriptInterface public void pasos() {
+      runOnUiThread(() -> {
+        if (android.os.Build.VERSION.SDK_INT >= 29
+            && checkSelfPermission("android.permission.ACTIVITY_RECOGNITION") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+          requestPermissions(new String[]{"android.permission.ACTIVITY_RECOGNITION"}, 4);
+          return;
+        }
+        leerPasos();
+      });
+    }
     @JavascriptInterface public void recordarAgua(boolean activo) {
       runOnUiThread(() -> {
         if (activo && android.os.Build.VERSION.SDK_INT >= 33
@@ -98,6 +108,16 @@ public class MainActivity extends Activity {
     });
     setContentView(web);
     web.loadUrl("file:///android_asset/index.html");
+  }
+
+  private void leerPasos() {
+    getSharedPreferences("forja", MODE_PRIVATE).edit().putBoolean("pactivo", true).apply();
+    Pasos.programa(this);
+    if (!Pasos.lee(this, v -> js("pasosLeidos(" + Pasos.hoyPasos(this, v) + ")"))) js("pasosLeidos(-1)");
+  }
+
+  @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+    if (req == 4 && r.length > 0 && r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) leerPasos();
   }
 
   @Override protected void onDestroy() {

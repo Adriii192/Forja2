@@ -1,0 +1,68 @@
+package com.forja2.app;
+
+import android.app.*;
+import android.content.*;
+import android.hardware.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+/* Cuenta pasos con el sensor del móvil. El sensor da los pasos desde el último arranque;
+   a medianoche guardamos la cifra para saber los de cada día. */
+public class Pasos extends BroadcastReceiver {
+  interface Lectura { void ok(float contador); }
+
+  static String hoy() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
+  static SharedPreferences pref(Context c) { return c.getSharedPreferences("forja", Context.MODE_PRIVATE); }
+
+  /* lee el contador una vez; devuelve false si no hay sensor */
+  static boolean lee(Context c, Lectura l) {
+    SensorManager sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+    Sensor s = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+    if (s == null) return false;
+    sm.registerListener(new SensorEventListener() {
+      boolean hecho;
+      @Override public void onSensorChanged(SensorEvent e) {
+        if (hecho) return; hecho = true; sm.unregisterListener(this); l.ok(e.values[0]);
+      }
+      @Override public void onAccuracyChanged(Sensor x, int a) {}
+    }, s, SensorManager.SENSOR_DELAY_NORMAL);
+    return true;
+  }
+
+  /* pasos de hoy a partir del contador */
+  static long hoyPasos(Context c, float contador) {
+    SharedPreferences p = pref(c);
+    String d = hoy();
+    if (!d.equals(p.getString("pdia", ""))) {        // primer dato del día: empieza aquí
+      p.edit().putString("pdia", d).putFloat("pbase", contador).putLong("pprev", 0).apply();
+    }
+    float base = p.getFloat("pbase", 0);
+    if (contador < base) { base = 0; p.edit().putFloat("pbase", 0).apply(); }   // el móvil se reinició
+    long n = p.getLong("pprev", 0) + (long) (contador - base);
+    p.edit().putLong("pult", n).apply();
+    return n;
+  }
+
+  static void programa(Context c) {
+    AlarmManager a = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+    PendingIntent p = PendingIntent.getBroadcast(c, 20, new Intent(c, Pasos.class).setAction("MEDIANOCHE"),
+        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    Calendar m = Calendar.getInstance();
+    m.add(Calendar.DAY_OF_YEAR, 1); m.set(Calendar.HOUR_OF_DAY, 0); m.set(Calendar.MINUTE, 1);
+    a.setInexactRepeating(AlarmManager.RTC, m.getTimeInMillis(), AlarmManager.INTERVAL_DAY, p);
+  }
+
+  @Override public void onReceive(Context c, Intent i) {
+    String ac = i.getAction();
+    if (!pref(c).getBoolean("pactivo", false)) return;
+    if (Intent.ACTION_BOOT_COMPLETED.equals(ac) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(ac)) {
+      programa(c);
+      // tras reiniciar el contador vuelve a cero: guardamos lo que llevábamos hoy
+      if (hoy().equals(pref(c).getString("pdia", "")))
+        pref(c).edit().putLong("pprev", pref(c).getLong("pult", 0)).putFloat("pbase", 0).apply();
+      return;
+    }
+    PendingResult r = goAsync();
+    if (!lee(c, v -> { pref(c).edit().putString("pdia", hoy()).putFloat("pbase", v).putLong("pprev", 0).putLong("pult", 0).apply(); r.finish(); })) r.finish();
+  }
+}
