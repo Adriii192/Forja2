@@ -61,30 +61,27 @@ const nivelNum=()=>cuidado()||inten()==='Suave'?0:{Principiante:0,Intermedio:1,A
 const permitidas=()=>Object.keys(TEC).filter(k=>TEC[k].niv<=nivelNum()&&!(cuidado()&&k==='tabata'));
 const durPasos=l=>l.reduce((a,p)=>a+(p.w||p.s),0);
 /* rellena "libre" segundos con bloques de técnicas */
-function bloquesTec(libre,usados,off,sel,max){
- const todos=disponibles().filter(apto),base=plan_fuerza(90).items.map(x=>x.e),pool=[...base,...ordena(todos.filter(e=>!base.includes(e)&&e.z!=='cardio'),0),...todos.filter(e=>e.z==='cardio')];
+function bloquesTec(libre,usados,sel,max){
+ const todos=disponibles().filter(apto),base=plan_fuerza(90,{usados}).items.map(x=>x.e),pool=[...base,...ordena(todos.filter(e=>!base.includes(e)&&e.z!=='cardio'),0),...todos.filter(e=>e.z==='cardio')];
  const ok=permitidas(),zs=S.zonas,vale=e=>!zs.length||zs.includes(e.z);
+ if(sel==='mix'&&tipos().join()==='Técnicas'&&ok.includes(S.tec))sel=S.tec;
  const orden=sel==='mix'?['cluster','piramide','drop','restpause','myo','parciales','escalera','tempo','veintiuno','unoymedio','densidad','emom','doble','tabata','aleman'].filter(k=>ok.includes(k)):[sel];
  const items=[],propios=new Set(usados);let seg=0,fallos=0;const giro=S.historial.length;
  while(items.length<max&&fallos<orden.length){
   const k=orden[(items.length+fallos+(sel==='mix'?giro:0))%orden.length],t=TEC[k];
   let e=pool.find(x=>!propios.has(x.n)&&vale(x)&&t.ok(x));
-  if(e){const c=todos.find(v=>v.n===cambios[off+items.length]&&!propios.has(v.n)&&t.ok(v));if(c)e=c}
+  const orig=e?.n;
   const hueco=libre-seg-(items.length?90:0);let n=t.u[1];while(n>=t.u[0]&&durPasos(t.f(n))>hueco)n--;
   /* en la mezcla, ningún bloque se come la sesión entera */
-  if(sel==='mix')while(n>t.u[0]&&durPasos(t.f(n))>Math.max(360,libre/4))n--;
+  if(sel==='mix'&&max>1)while(n>t.u[0]&&durPasos(t.f(n))>Math.max(360,libre/4))n--;
   if(!e||n<t.u[0]||(sel==='mix'&&items.some(x=>x.k===k))){fallos++;continue}
-  const pasos=t.f(n);seg+=durPasos(pasos)+(items.length?90:0);propios.add(e.n);items.push({e,k,n,pasos,series:1,seg:false,min:Math.ceil(durPasos(pasos)/60)});fallos=0}
+  const pasos=t.f(n);seg+=durPasos(pasos)+(items.length?90:0);propios.add(e.n);items.push({e,orig,k,n,pasos,series:1,seg:false,min:Math.ceil(durPasos(pasos)/60)});fallos=0}
  return{items,seg}}
-function plan_tec(min){
- const w=min<=20?3:5,sel=permitidas().includes(S.tec)?S.tec:'mix',t=bloquesTec((min-w)*60,new Set(),0,sel,sel==='aleman'?2:8);
- return{modo:'Técnicas',titulo:sel==='mix'?'Mezcla de técnicas':TEC[sel].n,sel,items:t.items,calienta:w,frio:0,final:null,usa:Math.min(min,Math.ceil(w+t.seg/60))}
-}
 /* entrenador guiado: los pasos de trabajo se confirman tocando, las pausas cuentan solas */
 let coach=null;
 function empiezaTec(i){const r=rutina(tiempo||S.min),x=r.items[i];para();coach={l:[T(5,'Prepárate'),...x.pasos],p:0,i,nombre:x.e.n};window.Android?.pantalla?.(true);paso_tec()}
 function paso_tec(){clearInterval(reloj);if(!coach)return;const s=coach.l[coach.p];
- if(!s){const i=coach.i;para();hechas[i+'-0']=true;render();avance();if($('#t'))$('#t').textContent='¡Bloque completado! 💥';return}
+ if(!s){const i=coach.i,m=coach.marcas;para();(m||[i+'-0']).forEach(k=>hechas[k]=true);render();avance();if($('#t'))$('#t').textContent='¡Bloque completado! 💥';return}
  const pinta_=t=>{if($('#t'))$('#t').innerHTML=`<small>${esc(coach.nombre)} · ${coach.p+1}/${coach.l.length}</small><br>${t}<br><span class="salir" onclick="event.stopPropagation();para()">✖ Parar</span>`};
  if(s.w){pinta_(`${s.t}<br><u>Toca aquí al terminar</u>`);return}
  const fin=Date.now()+s.s*1000;const f=()=>{const q=Math.ceil((fin-Date.now())/1000);if(q<=0){navigator.vibrate&&navigator.vibrate([200,100,200]);coach.p++;paso_tec()}else pinta_(`${s.t} · ${q} s`)};reloj=setInterval(f,250);f()}

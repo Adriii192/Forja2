@@ -1,6 +1,9 @@
 /* ===== Plan de entrenamiento ===== */
 const INTEN={Suave:{ic:'🌤️',d:'Lejos del límite'},Normal:{ic:'💪',d:'A 2 reps del fallo'},Intenso:{ic:'🔥',d:'Casi al fallo'}};
-const MODOS={Mixto:{ic:'🔥',d:'Fuerza + técnica + circuito final para quemar'},Fuerza:{ic:'🏋️',d:'Series y descansos, siguiendo tu plan'},Calistenia:{ic:'🤸',d:'Solo tu cuerpo (y barra o goma si tienes)'},Militar:{ic:'🪖',d:'Pirámides de repeticiones y circuito duro'},Circuito:{ic:'🌀',d:'Ejercicios seguidos, por vueltas'},HIIT:{ic:'⚡',d:'Muy fuerte y pausa, con reloj'},'Técnicas':{ic:'🧪',d:'Pirámides, drop sets y otros métodos'}};
+const MODOS={Fuerza:{ic:'🏋️',d:'Series y descansos, siguiendo tu plan'},Calistenia:{ic:'🤸',d:'Solo tu cuerpo (y barra o goma si tienes)'},Militar:{ic:'🪖',d:'Pirámides de repeticiones y circuito duro'},Circuito:{ic:'🌀',d:'Ejercicios seguidos, por vueltas'},HIIT:{ic:'⚡',d:'Muy fuerte y pausa, con reloj'},'Técnicas':{ic:'🧪',d:'Pirámides, drop sets y otros métodos'}};
+const ENFOQUES={'Músculo':{ic:'💪',d:'Casi todo el tiempo para series de fuerza. Cardio mínimo'},Equilibrado:{ic:'⚖️',d:'Músculo y un circuito final moderado'},Quemar:{ic:'🔥',d:'Músculo y un final largo para gastar más'}};
+const tipos=()=>{const t=(S.tipos||[]).filter(x=>MODOS[x]);return t.length?t:MODOS[S.modo]?[S.modo]:['Fuerza','Técnicas','Circuito']};
+const enfoque=()=>S.enfoque||(S.metas.includes('Perder grasa')?S.metas.includes('Ganar músculo')?'Equilibrado':'Quemar':'Músculo');
 const ZONAS=['piernas','pecho','espalda','hombros','brazos','abdomen','cardio'];
 const PAT={pec:['Press en banco con mancuernas','Press de pecho en suelo','Flexiones','Flexiones declinadas','Flexiones abiertas','Flexiones inclinadas','Aperturas en suelo','Flexiones en pared'],
  hom:['Press de hombro sentado','Press Arnold','Flexiones en pica','Press de hombro con goma'],
@@ -71,75 +74,93 @@ function item(e,i){const I=inten(),f=fase(),compuesto=i<2,fuerza=S.metas.include
  return{e,reps,seg:porTiempo(e),nota:rir+(tec?' '+tec:'')+(alTope?' Ya vas al máximo de tus discos: más repeticiones y sin pausas arriba.':'')}}
 
 function plan_fuerza(min,o={}){
- const I=inten(),vale=disponibles().filter(e=>e.z!=='cardio'&&apto(e)&&(!o.filtro||o.filtro(e))),clave=diaToca(),dia=DIAS[clave],giro=Math.floor(hechosPlan()/(Math.max(1,S.dias)*4));
+ const I=inten(),ya=o.usados||new Set(),vale=disponibles().filter(e=>e.z!=='cardio'&&apto(e)&&!ya.has(e.n)&&(!o.filtro||o.filtro(e))),clave=diaToca(),dia=DIAS[clave],giro=Math.floor(hechosPlan()/(Math.max(1,S.dias)*4));
  let pats=[...(o.pats||dia.pat)];
  if(S.zonas.some(z=>z!=='cardio')){const m={pecho:['pec'],espalda:['esp'],hombros:['hom','lat'],brazos:['bic','tri'],abdomen:['core'],piernas:['rod','cad','gem']},p=S.zonas.flatMap(z=>m[z]||[]);pats=Array.from({length:10},(_,i)=>p[i%p.length])}
  else if(!o.pats){const fp=focos().flatMap(x=>FPAT[x]).filter(p=>dia.pat.includes(p));if(fp.length)pats.splice(3,0,...fp.slice(0,2))}
  const usados=new Set(),cand=[];for(const p of pats){const c=ordena(PAT[p].map(n=>vale.find(e=>e.n===n)).filter(Boolean),giro).find(e=>!usados.has(e.n));if(c){usados.add(c.n);cand.push(c)}}
  for(const e of S.misEj.map(x=>vale.find(v=>v.n===x.n)).filter(Boolean))if(!usados.has(e.n)&&cand.length<12){cand.push(e);usados.add(e.n)}
- const w=min<=20?3:5,militar=S.estilo==='Militar';
- let fin=min<20?0:{Suave:5,Normal:6,Intenso:8}[I]+(militar?4:0)+(S.metas.includes('Perder grasa')?2:0)+(S.zonas.includes('cardio')?4:0);
- fin=Math.min(fin,Math.floor(min*.3));if(o.hueco!==undefined)fin=0;const frio=o.hueco!==undefined?0:min>=60?4:min>=45?3:0;
- let hueco=o.hueco??min-w-fin-frio;
- const corto=min<=20,dr=corto?40:{Suave:75,Normal:75,Intenso:75}[I],dp=corto?40:{Suave:75,Normal:60,Intenso:45}[I];
- /* los accesorios se agrupan en superseries, o en triseries si es Intenso */
+ const hueco=o.hueco??min-5,corto=hueco<=14,dr=corto?40:75,dp=corto?40:{Suave:75,Normal:60,Intenso:45}[I];
+ /* los accesorios se agrupan en superseries, o en triseries si es Intenso; todo el grupo hace las mismas vueltas */
  const ini=o.todo||corto?0:I==='Suave'?99:2,g=I==='Intenso'&&S.nivel!=='Principiante'?3:2;
  const grupo=(i,n)=>{if(i<ini)return null;const j=Math.floor((i-ini)/g),a=ini+j*g,m=Math.min(g,n-a);return m<2?null:{j,a,m,desc:dp+(m===3?15:0)}};
- const coste=s=>s.reduce((t,v,i)=>{const q=grupo(i,s.length);return t+v*(q?50+q.desc/q.m:40+dr)/60},0);
- let n=Math.min(cand.length,min<=10?3:min<=15?4:min<=20?5:min<=30?5:min<=45?6:min<=60?7:8),s=Array(n).fill(2);
- while(n>1&&coste(s)>hueco)s=Array(--n).fill(2);
- while(n&&coste(s)>hueco&&s.some(v=>v>1))s[s.lastIndexOf(Math.max(...s))]--;
- const tope=i=>Math.max(1,(i<2?(S.nivel==='Principiante'||I==='Suave'?3:I==='Intenso'?5:4):(S.nivel==='Principiante'||I==='Suave'?3:4))-(fase()===3?1:0));
- const sube=()=>{for(let v=3;v<=5;v++)for(let i=0;i<s.length;i++)if(s[i]===v-1&&v<=tope(i)){s[i]++;if(coste(s)>hueco)s[i]--}};
- sube();while(s.length<Math.min(10,cand.length)&&coste([...s,2])<=hueco){s.push(2);sube()}
- const lista=cand.slice(0,s.length).map((e,i)=>vale.find(v=>v.n===cambios[i]&&!cand.slice(0,s.length).includes(v))||e);
- const items=lista.map((e,i)=>{const q=grupo(i,s.length),ultimo_=q&&i===q.a+q.m-1;return{...item(e,i),series:s[i],desc:!q?dr:ultimo_?q.desc:15,
-  bloque:!q?(i<2&&!corto?'Principal':'Accesorio'):`${q.m===3?'Triserie':'Superserie'} ${String.fromCharCode(65+q.j)}`,sup:!q?'':ultimo_?`Descansa y vuelve al primero de la ${q.m===3?'triserie':'superserie'}`:'Sin descanso, pasa al siguiente'}});
- /* final metabólico por intervalos; recoge el tiempo que sobre */
- if(fin)fin=Math.min(15,fin+Math.max(0,Math.floor(hueco-coste(s))));
- let final=null;if(fin){const l=listaCardio(I==='Intenso'||militar?4:3),[tr,pa]={Suave:[30,30],Normal:[35,25],Intenso:[40,20]}[I];if(l.length){const v=Math.max(1,Math.floor(fin*60/(l.length*(tr+pa))));final={lista:l,trabajo:tr,pausa:pa,vueltas:v,min:Math.round(v*l.length*(tr+pa)/60)}}}
- const usa=w+coste(s)+(final?final.min:0)+frio;
- return{modo:'Fuerza',clave,titulo:S.zonas.length?'Sesión a medida':dia.n,items,calienta:w,frio,final,usa:Math.min(min,Math.round(usa)),coste:coste(s)}
+ const unidad=(i,n)=>grupo(i,n)?ini+grupo(i,n).j:i;
+ const coste=(n,v)=>{let t=0;for(let i=0;i<n;i++){const q=grupo(i,n);t+=v[unidad(i,n)]*(q?50+q.desc/q.m:40+dr)/60}return t};
+ const igual=(n,k)=>Array(12).fill(k);
+ let base=hueco>=14&&fase()!==3?3:2,n=Math.min(cand.length,hueco<=8?3:hueco<=14?4:hueco<=22?5:hueco<=35?6:hueco<=55?7:8);
+ /* mejor menos ejercicios con 3 series que muchos con 2 */
+ while(n>3&&coste(n,igual(n,base))>hueco)n--;
+ while(base>1&&coste(n,igual(n,base))>hueco)base--;
+ while(n>0&&coste(n,igual(n,base))>hueco)n--;
+ const v=igual(n,base),principiante=S.nivel==='Principiante'||I==='Suave';
+ const tope=u=>Math.max(base,(u<2?(principiante?3:I==='Intenso'?5:4):(principiante?3:4))-(fase()===3?1:0));
+ const sube=()=>{for(let k=base+1;k<=5;k++)for(let i=0;i<n;i++){const u=unidad(i,n);if(v[u]===k-1&&k<=tope(u)){v[u]++;if(coste(n,v)>hueco)v[u]--}}};
+ sube();while(n&&n<Math.min(10,cand.length)&&coste(n+1,v)<=hueco){n++;sube()}
+ const elegidos=cand.slice(0,n);
+ const items=elegidos.map((c,i)=>{const e=c,q=grupo(i,n),ult=q&&i===q.a+q.m-1;
+  return{...item(e,i),orig:c.n,series:v[unidad(i,n)],desc:!q?dr:ult?q.desc:0,bloque:!q?(i<2&&!corto?'Principal':'Accesorio'):'',
+   grp:q?`${o.sec||'F'}${q.j}`:'',gnom:q?`${q.m===3?'Triserie':'Superserie'} ${String.fromCharCode(65+q.j)}`:'',gdesc:q?.desc,pos:q?i-q.a+1:0,sup:!q?'':ult?`Último: ahora descansa ${q.desc} s y vuelve al 1`:'Sin descanso: pasa al siguiente'}});
+ return{clave,titulo:S.zonas.length?'Sesión a medida':dia.n,items,coste:coste(n,v)}
 }
 function plan_vueltas(min){
  const I=inten(),modo=S.modo,vale=disponibles();
  let zonas=ZONAS.filter(z=>S.zonas.includes(z));if(!zonas.length)zonas=modo==='HIIT'?['cardio','piernas','pecho','abdomen','espalda']:['piernas','pecho','espalda','cardio','hombros','abdomen','brazos'];
  const w=min<=15?3:5,desc={Suave:90,Normal:60,Intenso:45}[I],r=desc/60;
  let hueco=min-w,extra=0;if(modo==='HIIT'&&hueco>30){extra=hueco-30;hueco=30}
- const cuantos=min<=12?3:min<=20?5:min<=40?6:min<=60?8:9,l=elegir(vale,zonas,cuantos),k=Math.max(1,l.length);
- l.forEach((e,i)=>{const x=vale.find(v=>v.n===cambios[i]);if(x&&!l.includes(x))l[i]=x});
+ const cuantos=min<=12?3:min<=20?5:min<=40?6:min<=60?8:9,l=elegir(vale,zonas,cuantos),k=Math.max(1,l.length),orig=l.map(e=>e.n);
+ l.forEach((e,i)=>{const x=vale.find(v=>v.n===cambios[e.n]);if(x&&!l.includes(x))l[i]=x});
  const series=Math.max(1,Math.min(modo==='HIIT'?6:7,Math.floor((hueco+r)/(k+r)))),usado=series*k+(series-1)*r;
  const [trabajo,pausa]=modo==='HIIT'?{Suave:[20,40],Normal:[30,30],Intenso:[40,20]}[I]:[40,20];
- const items=l.map((e,i)=>{const t=modo==='HIIT'||porTiempo(e);return{e,series,seg:t,reps:modo==='HIIT'?`${trabajo} s fuerte / ${pausa} s pausa`:t?{Suave:'30',Normal:'40',Intenso:'45'}[I]:{Suave:'10-12',Normal:'12-15',Intenso:'15-20'}[I],desc:i===k-1?desc:20,bloque:'',sup:'',nota:modo==='HIIT'?'Máxima calidad en cada intervalo.':'Sin parar entre ejercicios más de lo necesario.'}});
+ const items=l.map((e,i)=>{const t=modo==='HIIT'||porTiempo(e);return{e,orig:orig[i],series,seg:t,reps:modo==='HIIT'?`${trabajo} s fuerte / ${pausa} s pausa`:t?{Suave:'30',Normal:'40',Intenso:'45'}[I]:{Suave:'10-12',Normal:'12-15',Intenso:'15-20'}[I],desc:i===k-1?desc:20,bloque:'',sup:'',nota:modo==='HIIT'?'Máxima calidad en cada intervalo.':'Sin parar entre ejercicios más de lo necesario.'}});
  const libre=Math.floor(extra+hueco-usado),suave=libre>=4?listaCardio(9).filter(e=>dif(e)<3).pop():null;
  return{modo,clave:'',titulo:modo,items,calienta:w,frio:0,final:null,suave:suave&&{e:suave,min:libre},series,desc,trabajo,pausa,usa:Math.round(w+usado+(suave?libre:0))}
 }
 /* circuito final que rellena los minutos indicados */
-function circuito(min,lista){const I=inten(),[tr,pa]={Suave:[30,30],Normal:[35,20],Intenso:[40,20]}[I];let l=lista;while(l.length>1&&l.length*(tr+pa)>min*60)l=l.slice(0,-1);
+function circuito(min,lista,tr,pa){let l=lista;while(l.length>1&&l.length*(tr+pa)>min*60)l=l.slice(0,-1);
  const v=Math.floor(min*60/(l.length*(tr+pa)));return l.length&&v?{lista:l,trabajo:tr,pausa:pa,vueltas:v,min:Math.ceil(v*l.length*(tr+pa)/60)}:null}
 const porNombre=n=>{const d=disponibles();return n.map(x=>d.find(e=>e.n===x)).filter(e=>e&&(inten()!=='Suave'||dif(e)<3)&&(S.nivel!=='Principiante'||dif(e)<3))};
-function quemar(usados){const l=[...listaCardio(3),...porNombre(['Sentadilla con salto','Sentadilla sin peso','Flexiones','Flexiones inclinadas','Escaladores','Abdominales cortos'])];return[...new Set(l)].filter(e=>!usados.has(e.n)).slice(0,5)}
-function plan_mixto(min){const w=min<=20?3:5,R=min-w,fin=Math.max(3,Math.min(15,Math.round(R*.25))),tecMin=Math.max(3,Math.round(R*.28));
- const f=plan_fuerza(min,{hueco:Math.max(2,R-fin-tecMin)}),usados=new Set(f.items.map(x=>x.e.n));
- const libre=Math.floor((R-fin-f.coste)*60),t=bloquesTec(libre-90,usados,f.items.length,'mix',3);
- const gastado=f.coste+(t.items.length?(t.seg+90)/60:0),final=circuito(Math.floor(R-gastado),quemar(usados));
- return{...f,modo:'Mixto',titulo:'Mixto: '+f.titulo,items:[...f.items,...t.items],calienta:w,final,usa:Math.min(min,Math.ceil(w+gastado+(final?final.min:0)))}}
-function plan_cali(min){const f=plan_fuerza(min,{filtro:e=>['nada','dominadas','goma'].includes(e.m),pats:S.zonas.length?undefined:'pec esp rod hom cad core tri esp pec core'.split(' '),todo:inten()!=='Suave'});
- return{...f,modo:'Calistenia',titulo:'Calistenia',clave:''}}
-function plan_militar(min){const I=inten(),w=min<=20?3:5,R=min-w,pico=Math.max(3,{Principiante:5,Intermedio:7,Avanzado:10}[S.nivel]-(I==='Suave'?2:0));
- const ejs=[['Flexiones declinadas','Flexiones','Flexiones inclinadas','Flexiones en pared'],['Sentadilla sin peso','Sentarse y levantarse de silla'],['Abdominales cortos','Elevación de piernas tumbado','Bicho muerto']].map(n=>porNombre(n).filter(apto2)[0]).filter(Boolean);
- const items=[];let seg=0;const tope=R*.6*60;
- for(const e of ejs){const hueco=tope-seg-(items.length?90:0);let p=pico;while(p>=3&&durPasos(TEC.militar.f(p))>hueco)p--;if(p<3)continue;const pasos=TEC.militar.f(p),d=durPasos(pasos);seg+=d+(items.length?90:0);items.push({e,k:'militar',n:p,pasos,series:1,seg:false,min:Math.ceil(d/60)})}
- const usados=new Set(items.map(x=>x.e.n)),l=[...porNombre(['Comba','Burpees','Escaladores','Sentadilla con salto','Saltos de tijera','Plancha sobre antebrazos','Zancada hacia atrás','Boxeo al aire','Marcha rápida en el sitio'])].filter(e=>!usados.has(e.n)).slice(0,6);
- const final=circuito(Math.floor(R-seg/60),l);
- return{modo:'Militar',clave:'',titulo:'Instrucción militar',items,calienta:w,frio:0,final,usa:Math.min(min,Math.ceil(w+seg/60+(final?final.min:0)))}}
-const apto2=e=>e.n==='Sentadilla sin peso'||e.n==='Sentarse y levantarse de silla'&&S.nivel==='Principiante'||apto(e);
-const rutina=min=>({Mixto:plan_mixto,Fuerza:plan_fuerza,Calistenia:plan_cali,Militar:plan_militar,'Técnicas':plan_tec}[S.modo]||plan_vueltas)(min);
-
-function cambiaEj(i,n){cambios[i]=n;for(const k in hechas)if(k.startsWith(i+'-'))delete hechas[k];render()}
+function quemar(usados){const l=[...listaCardio(3),...porNombre(['Sentadilla con salto','Sentadilla sin peso','Flexiones','Flexiones inclinadas','Escaladores','Abdominales cortos','Puente de glúteo','Boxeo al aire','Superman','Plancha sobre antebrazos','Marcha rápida en el sitio'])];return[...new Set(l)].filter(e=>!usados.has(e.n)).slice(0,5)}
+const apto2=e=>e.n==='Sentadilla sin peso'||(e.n==='Sentarse y levantarse de silla'&&S.nivel==='Principiante')||apto(e);
+function bloquesMil(libre,usados,max){const I=inten(),pico=Math.max(3,{Principiante:5,Intermedio:7,Avanzado:10}[S.nivel]-(I==='Suave'?2:0));
+ const grupos=[['Flexiones declinadas','Flexiones','Flexiones inclinadas','Flexiones en pared'],['Sentadilla sin peso','Sentarse y levantarse de silla'],['Abdominales cortos','Elevación de piernas tumbado','Bicho muerto'],['Dominadas','Remo sentado con goma','Superman'],['Fondos en silla','Flexiones diamante','Flexiones abiertas'],['Puente de glúteo','Abducción con goma de tela']];
+ const items=[],propios=new Set(usados);let seg=0;
+ for(const g of grupos){if(items.length>=max)break;if(S.zonas.length&&!porNombre(g).some(e=>S.zonas.includes(e.z)))continue;const c=porNombre(g).filter(e=>apto2(e)&&!propios.has(e.n))[0];if(!c)continue;
+  const e=c,hueco=libre-seg-(items.length?90:0);let p=pico;while(p>=3&&durPasos(TEC.militar.f(p))>hueco)p--;if(p<3)continue;
+  const pasos=TEC.militar.f(p),d=durPasos(pasos);seg+=d+(items.length?90:0);propios.add(e.n);items.push({e,orig:c.n,k:'militar',n:p,pasos,series:1,seg:false,min:Math.ceil(d/60)})}
+ return{items,seg}}
+/* los cambios a mano se aplican sobre la sesión ya montada */
+function cambiados(l){const d=disponibles(),puestos=new Set(l.map(x=>x.e.n));return l.map((x,i)=>{const e=d.find(y=>y.n===cambios[x.orig]);if(!e||puestos.has(e.n))return x;puestos.add(e.n);
+ if(x.k)return{...x,e};const n=item(e,i);return{...x,e,reps:n.reps,seg:n.seg,nota:n.nota}})}
+/* sesión compuesta: combina los tipos elegidos y reparte el tiempo según el enfoque */
+function plan_combo(min){
+ const t=tipos(),enf=enfoque(),I=inten(),w=min<=20?3:5,frio=enf==='Músculo'&&min>=45?3:0,R=min-w-frio;
+ const musculo=['Fuerza','Calistenia','Técnicas','Militar'].filter(x=>t.includes(x)),aero=t.filter(x=>x==='Circuito'||x==='HIIT');
+ let fin=0;if(aero.length||enf!=='Músculo'||t.includes('Militar'))fin={'Músculo':aero.length?.12:.1,Equilibrado:.22,Quemar:.35}[enf]*R;
+ fin=fin?Math.round(Math.max(3,Math.min({'Músculo':8,Equilibrado:12,Quemar:20}[enf],fin))):0;if(R-fin<4)fin=0;
+ const M=R-fin,peso={Fuerza:enf==='Músculo'?3:2,Calistenia:2,'Técnicas':1.3,Militar:1.3},total=musculo.reduce((a,x)=>a+peso[x],0);
+ const usados=new Set(),partes={},omitidos=[];let gastado=0,pendiente=total;
+ /* los bloques guiados van primero en el cálculo: la fuerza absorbe lo que sobre */
+ for(const x of ['Militar','Técnicas','Calistenia','Fuerza'].filter(x=>musculo.includes(x))){
+  const quedan=M-gastado,cuota=x===['Militar','Técnicas','Calistenia','Fuerza'].filter(y=>musculo.includes(y)).pop()?quedan:quedan*peso[x]/pendiente;pendiente-=peso[x];
+  const margen=Object.keys(partes).length?1.5:0;let p;
+  if(x==='Fuerza'||x==='Calistenia'){const cali=x==='Calistenia';p=plan_fuerza(min,{hueco:Math.max(0,cuota-margen),usados,sec:x[0],todo:cali&&I!=='Suave',filtro:cali?e=>['nada','dominadas','goma'].includes(e.m):null,pats:cali&&!S.zonas.length?'pec esp rod hom cad core tri esp pec core'.split(' '):null});p.min=p.coste}
+  else{const libre=Math.floor((cuota-margen)*60);p=x==='Militar'?bloquesMil(libre,usados,musculo.length>1?3:6):bloquesTec(libre,usados,'mix',musculo.length>1?3:8);p.min=p.seg/60}
+  if(!p.items.length){omitidos.push(x);continue}
+  p.items.forEach(i=>usados.add(i.e.n));partes[x]=p;gastado+=p.min+margen}
+ const items=cambiados(musculo.filter(x=>partes[x]).flatMap(x=>partes[x].items.map(i=>({...i,sec:x}))));
+ /* el final recoge los minutos sobrantes sin pasar de su tope */
+ if(fin)fin=Math.min(enf==='Quemar'||t.join()==='Militar'?20:15,Math.floor(fin+Math.max(0,M-gastado)));
+ const hiit=aero.includes('HIIT'),[tr,pa]=hiit?{Suave:[30,30],Normal:[35,25],Intenso:[40,20]}[I]:{Suave:[30,30],Normal:[35,20],Intenso:[40,20]}[I];
+ const final=fin?circuito(fin,quemar(usados),tr,pa):null;
+ const nombre=musculo.length===1&&partes.Fuerza?partes.Fuerza.titulo:t.join(' + ');
+ return{modo:'Combo',clave:partes.Fuerza?.clave||'',titulo:nombre,items,calienta:w,frio,final,omitidos,usa:Math.min(min,Math.ceil(w+gastado+(final?final.min:0)+frio))}}
+const rutina=min=>{const t=tipos();if(t.length===1&&(t[0]==='Circuito'||t[0]==='HIIT')){S.modo=t[0];return plan_vueltas(min)}return plan_combo(min)};
+function cambiaEj(i,n){const x=rutina(tiempo||S.min).items[i];cambios[x.orig||i]=n;for(const k in hechas)if(k.startsWith(i+'-'))delete hechas[k];render()}
 function limpiaSesion(){hechas={};cambios={};para()}
 function ponInten(v){if(cuidado())return alert('Por lo que marcaste en salud, entrena en Suave hasta que un médico te dé el visto bueno. Puedes cambiarlo en Ajustes > Editar mis datos.');S.inten={...S.inten,[hoy()]:v};abierto='';limpiaSesion();guarda();render()}
-function ponModo(v){S.modo=v;abierto='';limpiaSesion();guarda();render()}
+function ponEnfoque(v){S.enfoque=v;abierto='';limpiaSesion();guarda();render()}
+function mixto(){S.tipos=['Fuerza','Técnicas','Circuito'];limpiaSesion();guarda();render()}
+function ponModo(v){const t=tipos(),n=t.includes(v)?t.filter(x=>x!==v):[...t,v];if(!n.length)return;S.tipos=n;S.modo=n[0];limpiaSesion();guarda();render()}
 function ponDia(k){S.diaSel=k;abierto='';limpiaSesion();guarda();render()}
 function zona(z){limpiaSesion();if(z){marca('zonas',z)}else{S.zonas=[];guarda();render()}}
 function para(){clearInterval(reloj);coach=null;window.Android?.pantalla?.(false);if($('#t'))$('#t').textContent=''}
@@ -169,19 +190,19 @@ function pone(t){tiempo=t;abierto='';limpiaSesion();render()}
 function serie(b,id,desc){hechas[id]=!hechas[id];b.classList.toggle('on',hechas[id]);b.closest('.ej').classList.toggle('fin',[...b.parentNode.children].every(x=>x.classList.contains('on')));avance();if(hechas[id]){navigator.vibrate&&navigator.vibrate(30);if(desc)descanso(desc)}}
 function avance(){const n=Object.values(hechas).filter(Boolean).length,p=total?Math.round(n/total*100):0;$('#av').style.width=p+'%';$('#avt').textContent=p===100?'¡Completado! 🎉':p>=50?`${p}% · ¡ya queda menos!`:`${p}% completado`}
 function calentamiento(r){const pierna=r.items.some(x=>x.e.z==='piernas'),torso=r.items.some(x=>['pecho','espalda','hombros','brazos'].includes(x.e.z));
- return[`${r.calienta>3?'2 min':'1 min'} de marcha o paso lateral para entrar en calor`,'10 círculos de brazos adelante y 10 atrás',pierna&&'10 sentadillas suaves y 10 puentes de glúteo',torso&&'10 flexiones en pared y 10 aperturas sin peso',['Fuerza','Mixto'].includes(S.modo)&&'Antes de los dos primeros ejercicios, 1 serie ligera de cada uno'].filter(Boolean)}
+ return[`${r.calienta>3?'2 min':'1 min'} de marcha o paso lateral para entrar en calor`,'10 círculos de brazos adelante y 10 atrás',pierna&&'10 sentadillas suaves y 10 puentes de glúteo',torso&&'10 flexiones en pared y 10 aperturas sin peso',tipos().includes('Fuerza')&&'Antes de los dos primeros ejercicios, 1 serie ligera de cada uno'].filter(Boolean)}
 const ESTIRA=['Cuádriceps de pie, 30 s por pierna','Isquios con la pierna estirada, 30 s por pierna','Pecho en el marco de una puerta, 30 s por lado','Espalda en postura del niño, 40 s','Respira despacio 1 minuto'];
 
-const fotos=e=>e.img!==undefined?`<div class="fotos">${['Inicio','Final'].map((n,k)=>`<figure><img src="img/${e.img}_${k}.jpg" alt="${n}: ${e.n}" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('')}</div>`:'';
-function tarjeta(x,i,r){const e=x.e,z=ZONA[e.z],circ=r.modo!=='Fuerza',v=circ?'vueltas':'series';
+const fotos=e=>e.img===undefined?'':SEG.includes(e.n)?`<div class="fotos una"><figure><img src="img/${e.img}_1.jpg" alt="${e.n}" loading="lazy"><figcaption>🧊 Estático: aguanta en esta posición</figcaption></figure></div>`:`<div class="fotos">${['Inicio','Final'].map((n,k)=>`<figure><img src="img/${e.img}_${k}.jpg" alt="${n}: ${e.n}" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('')}</div>`;
+function tarjeta(x,i,r){const e=x.e,z=ZONA[e.z],circ=['Circuito','HIIT'].includes(r.modo)||!!x.grp,v=circ?'vueltas':'series';
  const dosis=r.modo==='HIIT'?`${x.series} vueltas · ${x.reps}`:`${x.series} ${circ?'vueltas':'series'} × ${x.reps} ${x.seg?'segundos':'reps'}`;
- return `<div class="ej" style="--z:${z[1]};animation-delay:${i*60}ms">${x.bloque?`<span class="chip">${x.bloque}</span>`:''}<div class="cab"><i>${z[0]}</i><div><b>${e.n}</b><small>${e.z} · ${dosis}</small></div></div>${fotos(e)}<p class="s">${e.t}${NOTA[e.n]?' '+NOTA[e.n]:''}</p><p class="s">🎯 ${x.nota}${x.sup?`<br>🔁 ${x.sup}`:!circ?`<br>⏳ Descansa ${x.desc} s`:''}</p>
+ return `<div class="ej" style="--z:${z[1]};animation-delay:${i*60}ms">${x.pos?`<span class="chip paso">Ejercicio ${x.pos} de la ${x.gnom.replace(/^./,c=>c.toLowerCase())}</span>`:x.bloque?`<span class="chip">${x.bloque}</span>`:''}<div class="cab"><i>${z[0]}</i><div><b>${e.n}</b><small>${e.z} · ${dosis}</small></div></div>${fotos(e)}<p class="s">${e.t}${NOTA[e.n]?' '+NOTA[e.n]:''}</p><p class="s">🎯 ${x.nota}${x.sup?`<br>🔁 ${x.sup}`:!circ?`<br>⏳ Descansa ${x.desc} s`:''}</p>
  <div class="series">${Array.from({length:x.series},(_,j)=>`<button class="${hechas[i+'-'+j]?'on':''}" onclick="serie(this,'${i}-${j}',${r.modo==='HIIT'?0:x.desc})">${j+1}</button>`).join('')}</div>
  ${x.seg&&r.modo!=='HIIT'?`<button onclick="cronometro(${+x.reps.split('-').pop()})">⏱️ Cronómetro ${x.reps.split('-').pop()} s</button><br>`:''}
  ${r.modo==='HIIT'?'':`<small>${x.seg?'Segundos aguantados':'Repeticiones hechas'} en cada ${circ?'vuelta':'serie'}</small><div class="f">${Array.from({length:x.series},(_,j)=>`<input type="number" inputmode="numeric" placeholder="S${j+1}" aria-label="${v} ${j+1}" value="${apuntes[e.n]?.r[j]||''}" oninput="anota('${e.n}',${j},this.value)">`).join('')}</div>`}
  ${['mancuernas','banco'].includes(e.m)?`<select onchange="anotaKg('${e.n}',this.value)"><option value="">Peso usado (kg)</option>${[...new Set([...pesos(2),...pesos(1)])].sort((a,b)=>a-b).map(p=>`<option ${p===(apuntes[e.n]?.kg??ultimo(e.n))?'selected':''}>${p}</option>`).join('')}</select>`:''}
  ${r.modo==='HIIT'?'':`<p class="s">${reto(x)}</p>`}
- <select onchange="cambiaEj(${i},this.value)" aria-label="Cambiar ejercicio"><option value="">🔄 Cambiar este ejercicio…</option>${disponibles().filter(y=>!r.items.some(q=>q.e===y)&&(r.modo!=='Calistenia'||['nada','dominadas','goma'].includes(y.m))&&(['Circuito','HIIT'].includes(r.modo)||y.z!=='cardio')).sort((a,b)=>(b.z===e.z)-(a.z===e.z)).map(y=>`<option value="${y.n}">${y.n} (${y.z})</option>`).join('')}</select></div>`}
+ <select onchange="cambiaEj(${i},this.value)" aria-label="Cambiar ejercicio"><option value="">🔄 Cambiar este ejercicio…</option>${disponibles().filter(y=>!r.items.some(q=>q.e===y)&&(x.sec!=='Calistenia'||['nada','dominadas','goma'].includes(y.m))&&(['Circuito','HIIT'].includes(r.modo)||y.z!=='cardio')).sort((a,b)=>(b.z===e.z)-(a.z===e.z)).map(y=>`<option value="${y.n}">${y.n} (${y.z})</option>`).join('')}</select></div>`}
 function evalua(){S.ok=false;paso=PASO_EVAL;visto=-1;render();scrollTo(0,0)}
 let abierto='';
 function abre(k){abierto=abierto===k?'':k;render()}
@@ -189,12 +210,22 @@ const dolorHoy=()=>{const l=S.lesiones.filter(x=>S.aveces.includes(x));return l.
 const fila_=(k,ic,titulo,valor,cuerpo)=>`<div class="sel ${abierto===k?'abierta':''}"><button class="cabsel" aria-expanded="${abierto===k}" onclick="abre('${k}')"><i>${ic}</i><span><small>${titulo}</small><b>${valor}</b></span><em>${abierto===k?'▲':'▼'}</em></button>${abierto===k?`<div class="opc">${cuerpo}</div>`:''}</div>`;
 const opcion=(on,accion,titulo,d)=>`<button class="op2 ${on?'on':''}" onclick="${accion}"><b>${titulo}</b>${d?`<small>${d}</small>`:''}</button>`;
 function elige(r,t){const z=S.zonas;return `<h2>Elige y empieza</h2>
- ${fila_('modo',MODOS[S.modo].ic,'Tipo de entreno',S.modo,Object.entries(MODOS).map(([n,x])=>opcion(S.modo===n,`ponModo('${n}')`,x.ic+' '+n,x.d)).join(''))}
+ ${fila_('modo',MODOS[tipos()[0]].ic,'Entrenos (puedes combinar varios)',tipos().join(' + '),'<p class="s">Toca para añadir o quitar.</p>'+Object.entries(MODOS).map(([n,x])=>opcion(tipos().includes(n),`ponModo('${n}')`,(tipos().includes(n)?'✅ ':'⬜ ')+x.ic+' '+n,x.d)).join('')+'<button onclick="mixto()">🎲 Mixto: fuerza + técnicas + circuito</button><button class="p" onclick="abre(\'modo\')">Listo ✔</button>')}
+ ${tipos().length===1&&['Circuito','HIIT'].includes(tipos()[0])?'':fila_('enf',ENFOQUES[enfoque()].ic,'Enfoque',enfoque(),Object.entries(ENFOQUES).map(([n,x])=>opcion(enfoque()===n,`ponEnfoque('${n}')`,x.ic+' '+n,x.d)).join(''))}
  ${fila_('tiempo','⏱️','Tiempo que tienes',t+' minutos',`<div class="zonas">${[10,15,20,30,45,60,75,90].map(m=>`<button class="${t===m?'on':''}" onclick="pone(${m})">${m} min</button>`).join('')}</div><input type="number" min="8" max="150" placeholder="Otros minutos" onchange="pone(Math.max(8,Math.min(150,+this.value||S.min)))">`)}
  ${fila_('inten',INTEN[inten()].ic,'Intensidad',inten(),Object.entries(INTEN).map(([n,x])=>opcion(inten()===n,`ponInten('${n}')`,x.ic+' '+n,x.d)).join(''))}
- ${['Fuerza','Mixto'].includes(S.modo)&&!z.length?fila_('dia','📅',`Sesión de tu plan · semana ${FASES[fase()][0].toLowerCase()}`,DIAS[r.clave].n,[...new Set(semana())].map(k=>opcion(r.clave===k,`ponDia('${k}')`,DIAS[k].n)).join('')+'<p class="s">Ya viene marcada la que te toca.</p>'):''}
- ${S.modo!=='Militar'?fila_('zonas','🎯','Parte del cuerpo',z.length?z.join(', '):'La que toca (automático)',`<div class="zonas"><button class="${z.length?'':'on'}" onclick="zona()">Automático</button>${ZONAS.map(x=>`<button class="${z.includes(x)?'on':''}" onclick="zona('${x}')">${ZONA[x][0]} ${x}</button>`).join('')}</div><button onclick="abre('zonas')">Listo ✔</button>`):''}
- ${S.modo==='Técnicas'?fila_('tec','🧪','Método',r.sel==='mix'?'Mezcla automática':TEC[r.sel].n,opcion(r.sel==='mix',"ponTec('mix')",'🎲 Mezcla automática','Combina varios')+permitidas().map(k=>opcion(r.sel===k,`ponTec('${k}')`,TEC[k].ic+' '+TEC[k].n,TEC[k].que)).join('')):''}`}
+ ${tipos().includes('Fuerza')&&!z.length?fila_('dia','📅',`Sesión de tu plan · semana ${FASES[fase()][0].toLowerCase()}`,DIAS[r.clave||diaToca()].n,[...new Set(semana())].map(k=>opcion(r.clave===k,`ponDia('${k}')`,DIAS[k].n)).join('')+'<p class="s">Ya viene marcada la que te toca.</p>'):''}
+ ${fila_('zonas','🎯','Parte del cuerpo',z.length?z.join(', '):'La que toca (automático)',`<div class="zonas"><button class="${z.length?'':'on'}" onclick="zona()">Automático</button>${ZONAS.map(x=>`<button class="${z.includes(x)?'on':''}" onclick="zona('${x}')">${ZONA[x][0]} ${x}</button>`).join('')}</div><button onclick="abre('zonas')">Listo ✔</button>`)}
+ ${tipos().join()==='Técnicas'?fila_('tec','🧪','Método',TEC[S.tec]&&permitidas().includes(S.tec)?TEC[S.tec].n:'Mezcla automática',opcion(!permitidas().includes(S.tec),"ponTec('mix')",'🎲 Mezcla automática','Combina varios')+permitidas().map(k=>opcion(S.tec===k,`ponTec('${k}')`,TEC[k].ic+' '+TEC[k].n,TEC[k].que)).join('')):''}`}
+function empiezaGrupo(key){const l=rutina(tiempo||S.min).items.map((x,i)=>({...x,i})).filter(x=>x.grp===key),v=l[0].series,pasos=[];
+ for(let k=0;k<v;k++){l.forEach((x,j)=>{if(j)pasos.push(T(10,'Cambia ya a '+x.e.n));pasos.push(W(40,`Vuelta ${k+1}/${v} · ${x.e.n}: ${x.reps} ${x.seg?'s':'reps'}`))});if(k<v-1)pasos.push(T(l[0].gdesc,'💧 Descanso'))}
+ para();coach={l:[T(5,'Prepárate'),...pasos],p:0,nombre:l[0].gnom,marcas:l.flatMap(x=>Array.from({length:v},(_,k)=>x.i+'-'+k))};window.Android?.pantalla?.(true);paso_tec()}
+const TITSEC={Fuerza:'🏋️ Fuerza',Calistenia:'🤸 Calistenia','Técnicas':'🧪 Técnicas',Militar:'🪖 Militar'};
+function lista(r){let h='',sec='';for(let i=0;i<r.items.length;i++){const x=r.items[i];if(x.sec&&x.sec!==sec){sec=x.sec;h+=`<h2 class="secc">${TITSEC[sec]}</h2>`}
+ if(x.k){h+=tarjetaTec(x,i);continue}if(!x.grp){h+=tarjeta(x,i,r);continue}
+ const g=[];let j=i;while(r.items[j]?.grp===x.grp&&r.items[j].sec===x.sec){g.push([r.items[j],j]);j++}i=j-1;
+ h+=`<div class="grupo"><div class="gcab"><b>🔗 ${x.gnom.toUpperCase()} · ${x.series} vueltas</b><p>Haz ${g.map((_,k)=>k+1).join(' → ')} <u>seguidos, sin descansar</u>. Después descansa ${x.gdesc} s y repite.</p><ol>${g.map(([y])=>`<li>${y.e.n} · ${y.reps} ${y.seg?'s':'reps'}</li>`).join('')}</ol><button class="p" onclick="empiezaGrupo('${x.grp}')">▶️ Guíame la ${x.gnom.split(' ')[0].toLowerCase()}</button></div>${g.map(([y,k],m)=>(m?'<div class="une">⬇️ sin descanso</div>':'')+tarjeta(y,k,r)).join('')}<div class="une">🔁 descansa ${x.gdesc} s y vuelve al 1</div></div>`}
+ return h}
 function hoyV(){
  const t=tiempo||S.min,r=rutina(t),sem=S.historial.filter(h=>Date.now()-new Date(h.f)<6048e5).length,pc=Math.min(100,sem/S.dias*100),f=r.final;
  total=r.items.reduce((a,x)=>a+x.series,0)+(f?1:0)+(r.suave?1:0);
@@ -202,19 +233,20 @@ function hoyV(){
  ${S.exp?'':`<div class="c"><b>📋 Haz tu evaluación</b><p class="s">Son 7 preguntas (experiencia, test físico, prioridades, estilo y salud) para ajustar el plan a ti.</p><button class="p" onclick="evalua()">Empezar evaluación</button></div>`}
  ${cuidado()?'<div class="c">⚠️ Has marcado un aviso de salud: consulta con tu médico antes de entrenar fuerte. El plan queda en Suave.</div>':''}
  ${dolorHoy()}${elige(r,t)}
- <div class="modo"><i>${MODOS[r.modo].ic}</i><div><b>${r.titulo} · unos ${r.usa} min de ${t}</b><small>${r.calienta} min calentando · ${r.items.length} ${['Técnicas','Militar'].includes(r.modo)?'bloques guiados · 90 s entre bloques':'ejercicios'}${f?` · final de ${f.min} min`:''}${r.suave?` · ${r.suave.min} min de cardio suave`:''}${r.frio?` · ${r.frio} min estirando`:''}</small></div></div>
+ <div class="modo"><i>${MODOS[tipos()[0]].ic}</i><div><b>${r.titulo} · unos ${r.usa} min de ${t}</b><small>${r.calienta} min calentando · ${r.items.length} ejercicios${f?` · final de ${f.min} min`:''}${r.suave?` · ${r.suave.min} min de cardio suave`:''}${r.frio?` · ${r.frio} min estirando`:''}</small></div></div>
+ ${r.omitidos?.length?`<p class="s">⚠️ Con este tiempo no cabe: ${r.omitidos.join(', ')}. Sube los minutos o quita algún tipo.</p>`:''}
  <button class="p" onclick="document.getElementById('entreno').scrollIntoView({behavior:'smooth'})">▶️ Empezar</button>
  <details id="entreno" class="c"><summary>🔥 Calentamiento (${r.calienta} min)</summary><ul>${calentamiento(r).map(x=>`<li>${x}</li>`).join('')}</ul></details>
  ${r.modo==='HIIT'?'<button class="p" onclick="guia()">▶️ Empezar reloj HIIT</button>':''}
  ${r.items.length?'':'<div class="c">No hay ejercicios para esas zonas con tu material y lesiones. Marca otra zona.</div>'}
  <div class="barra"><div id="av" style="width:0"></div></div><small id="avt">Toca cada serie al terminarla</small>
- ${r.items.map((x,i)=>x.k?tarjetaTec(x,i):tarjeta(x,i,r)).join('')}
+ ${lista(r)}
  ${f?`<div class="ej" style="--z:#37e6a0"><span class="chip">🔥 Circuito final quemagrasa</span><div class="cab"><i>⚡</i><div><b>${f.vueltas} vueltas · ${f.trabajo} s fuerte / ${f.pausa} s pausa</b><small>${f.min} minutos</small></div></div>${f.lista.map(e=>`<p><b>${e.n}</b><br><small>${e.t}</small></p>${fotos(e)}`).join('')}<button class="p" onclick="guia()">▶️ Reloj del final</button><div class="series"><button class="${hechas['f-0']?'on':''}" onclick="serie(this,'f-0',0)">✓</button></div></div>`:''}
  ${r.suave?`<div class="ej" style="--z:#37e6a0"><div class="cab"><i>⚡</i><div><b>${r.suave.e.n}</b><small>${r.suave.min} minutos a ritmo cómodo</small></div></div>${fotos(r.suave.e)}<div class="series"><button class="${hechas['s-0']?'on':''}" onclick="serie(this,'s-0',0)">✓</button></div></div>`:''}
  ${r.frio?`<details class="c"><summary>🧘 Estiramientos (${r.frio} min)</summary><ul>${ESTIRA.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:''}
  <p class="s">Dolor agudo, mareo o presión en el pecho: para.</p><div id="t" onclick="tocaReloj()"></div>
  <button class="p" onclick="termina()">Terminar entrenamiento 🏁</button>`}
-function termina(){const t=tiempo||S.min,r=rutina(t);S.historial=[...S.historial,{f:new Date().toISOString(),min:t,inten:inten(),modo:S.modo,...(['Fuerza','Mixto'].includes(r.modo)&&!S.zonas.length?{plan:r.clave}:{}),ej:r.items.map(({e,seg})=>{const x=apuntes[e.n]||{r:[]};return{n:e.n,seg,kg:x.kg??(e.m==='mancuernas'?+ultimo(e.n)||0:0),reps:Array.from(x.r,v=>v||0)}})}];S.diaSel='';tiempo=null;hechas={};cambios={};apuntes={};para();vista='progreso';guarda();render();scrollTo(0,0);fiesta()}
+function termina(){const t=tiempo||S.min,r=rutina(t);S.historial=[...S.historial,{f:new Date().toISOString(),min:t,inten:inten(),modo:tipos().join(' + '),...(r.items.some(x=>x.sec==='Fuerza')&&!S.zonas.length?{plan:r.clave}:{}),ej:r.items.map(({e,seg})=>{const x=apuntes[e.n]||{r:[]};return{n:e.n,seg,kg:x.kg??(e.m==='mancuernas'?+ultimo(e.n)||0:0),reps:Array.from(x.r,v=>v||0)}})}];S.diaSel='';tiempo=null;hechas={};cambios={};apuntes={};para();vista='progreso';guarda();render();scrollTo(0,0);fiesta()}
 
 /* ===== Pestaña Mi plan ===== */
 function consejos(){const m=metas(),f=S.sexo==='Femenino',c=[];

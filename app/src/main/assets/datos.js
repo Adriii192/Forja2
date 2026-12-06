@@ -120,3 +120,5 @@ EJ.push(
 {const img={'Flexiones declinadas':100,'Flexiones abiertas':101,'Flexiones diamante':102,'Remo inclinado con dos mancuernas':103,'Dominadas supinas':104,'Superman':105,'Pájaros sentado':106,'Elevaciones frontales':107,'Press Arnold':108,'Zancadas con mancuernas':109,'Subidas al banco':110,'Puente de glúteo a una pierna':111,'Elevación de gemelos':112,'Plancha lateral':113,'Abdominales cortos':114,'Escaladores':115,'Sentadilla sin peso':116,'Sentadilla con salto':117,'Flexiones':118};
 for(const e of EJ)if(e.n in img)e.img=img[e.n]}
 DIF[1].push('Abdominales cortos','Superman');DIF[3].push('Flexiones declinadas','Flexiones diamante','Flexiones en pica','Dominadas supinas','Puente de glúteo a una pierna','Zancadas con mancuernas','Press Arnold','Plancha lateral');
+
+for(const e of EJ)if(e.n==='Plancha sobre antebrazos')e.t='Codos bajo los hombros, cuerpo recto y abdomen apretado. No hundas la cadera.';
