@@ -60,6 +60,6 @@ function grafCard(k){
  ${P?`<small>Objetivo diario (pasos)</small><div style="display:flex;gap:6px"><button onclick="ponMeta(${metaPasos()-1000})">−1000</button><input type="number" inputmode="numeric" value="${metaPasos()}" onchange="ponMeta(this.value)"><button onclick="ponMeta(${metaPasos()+1000})">+1000</button></div>`:''}</div>`}
 
 /* aviso para poner el widget (al entrar en Progreso) */
-function avisoWidget(){const A=window.Android;if(!A?.anadirWidget||S.wNo||(S.wMas||0)>Date.now())return'';let puesto=false;try{puesto=A.widgetPuesto?.()}catch(e){}if(puesto)return'';
+function avisoWidget(){const A=window.Android;if(!A?.anadirWidget||!PRINCIPAL||S.wNo||(S.wMas||0)>Date.now())return'';let puesto=false;try{puesto=A.widgetPuesto?.()}catch(e){}if(puesto)return'';
  return `<div style="position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px"><div class="c" style="max-width:340px;margin:0"><b style="font-size:18px">🧩 ¡Tienes un widget!</b><p>Puedes ver tus pasos, km y kcal de hoy desde el escritorio, con tus colores.</p><button class="p" style="width:100%;margin:4px 0" onclick="wAviso('si')">➕ Añadir el widget</button><button style="width:100%;margin:4px 0" onclick="wAviso('luego')">⏰ Recuérdamelo más tarde</button><button style="width:100%;margin:4px 0" onclick="wAviso('no')">🚫 No recordármelo más</button></div></div>`}
 function wAviso(o){if(o==='no')S.wNo=true;else S.wMas=Date.now()+(o==='si'?864e5:3*864e5);guarda();if(o==='si')anadeWidget();render()}

@@ -1,12 +1,24 @@
 const BASE={ok:false,nombre:'',sexo:'Masculino',edad:30,altura:170,peso:70,objetivo:70,cuerpo:[],metas:[],nivel:'Principiante',exp:'',flex:0,sent:20,planchaS:30,foco:[],estilo:'Mixto',salud:[],diaSel:'',lesiones:[],aveces:[],molesta:{},dias:3,min:45,
  material:['mancuernas','comba','goma'],barra:2,discos:[{kg:1.25,n:4},{kg:2.5,n:0}],gomas:'Una dura y una de tela (suave)',otro:'',
  evita:[],desayuno:[],propio:null,cambio:{},modo:'Mixto',zonas:[],productos:[],misEj:[],autoDes:true,fijo:{},comprado:[],huecos:[],elegida:{},sust:{},comido:{},inten:{},fotos:[],ayunos:[],historial:[],pesos:[],colores:{fondo:'#141414',tarjeta:'#242426',acento:'#ccff44',texto:'#ffffff'}};
-let S=BASE;try{S={...BASE,...JSON.parse(localStorage.forja2||'{}')}}catch(e){}
+/* perfiles: el primero ('0') usa la clave de siempre, así las actualizaciones lo respetan */
+const PK='forja2_perfiles';let PF={act:'0',lista:[{id:'0',n:''}]};
+try{const x=JSON.parse(localStorage[PK]||'null');if(x&&Array.isArray(x.lista)&&x.lista.length&&x.lista.some(p=>p.id===x.act))PF=x}catch(e){}
+const claveP=id=>id==='0'?'forja2':'forja2_p'+id,KEY=claveP(PF.act),PRINCIPAL=PF.act==='0';
+let S=BASE;try{S={...BASE,...JSON.parse(localStorage[KEY]||'{}')}}catch(e){}
 if(S.propio===null&&S.desayuno[0]?.n==='Queso fresco batido 0%')S.propio=false;
 let vista='hoy',paso=0,tiempo=null,reloj=null,resta=0;
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const guarda=()=>{try{if(typeof syncDes==='function')syncDes();localStorage.forja2=JSON.stringify(S)}catch(e){alert('No queda espacio. Borra alguna foto.')}};
+const guarda=()=>{try{if(typeof syncDes==='function')syncDes();localStorage[KEY]=JSON.stringify(S);nombrePerfil()}catch(e){alert('No queda espacio. Borra alguna foto.')}};
+function nombrePerfil(){const p=PF.lista.find(x=>x.id===PF.act);if(p&&S.nombre&&p.n!==S.nombre){p.n=S.nombre;localStorage[PK]=JSON.stringify(PF)}}
+const etiquetaPerfil=(p,i)=>p.n||(i?'Persona '+(i+1):'Yo');
+function perfilBar(){return `<div class="perfil">👤<select aria-label="Persona" onchange="selPerfil(this.value)">${PF.lista.map((p,i)=>`<option value="${p.id}" ${p.id===PF.act?'selected':''}>${esc(etiquetaPerfil(p,i))}</option>`).join('')}<option value="+">➕ Añadir persona</option></select></div>`}
+function selPerfil(v){if(v===PF.act)return;try{guarda()}catch(e){}
+ if(v==='+'){if(PF.lista.length>=6){alert('Máximo 6 personas.');return render()}v=Date.now().toString(36);PF.lista.push({id:v,n:''})}
+ PF.act=v;localStorage[PK]=JSON.stringify(PF);location.reload()}
+function borraPerfil(){if(PRINCIPAL)return;if(!confirm('Se borrarán TODOS los datos de esta persona en este móvil. ¿Seguir?'))return;
+ try{localStorage.removeItem(KEY)}catch(e){}PF.lista=PF.lista.filter(p=>p.id!==PF.act);PF.act='0';localStorage[PK]=JSON.stringify(PF);location.reload()}
 const hoy=()=>new Date().toLocaleDateString('sv');
 const pinta=()=>{for(const k in S.colores)document.documentElement.style.setProperty('--'+k,S.colores[k])};
 const campo=(l,k,t='number')=>`<small>${l}</small><input type="${t}" step="any" value="${esc(S[k])}" onchange="pon('${k}',this.value,'${t}')">`;
@@ -117,7 +129,7 @@ function exporta(){const d=JSON.stringify({app:'forja2',datos:S}),n=`forja2-copi
 function depura(v){if(typeof v==='string')return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:v.replace(/[<>"'`\\]/g,'');if(Array.isArray(v))return v.map(depura);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[depura(k),depura(x)]));return v}
 async function importa(f){if(!f)return;try{const x=JSON.parse(await f.text());if(x.app!=='forja2'||!Array.isArray(x.datos?.historial))throw 0;
  if(!confirm('Se sustituirán los datos de este móvil por los de la copia. ¿Seguir?'))return;
- localStorage.forja2=JSON.stringify({...BASE,...depura(x.datos)});location.reload()}catch(e){alert('Ese archivo no es una copia válida de Forja2.')}}
+ localStorage[KEY]=JSON.stringify({...BASE,...depura(x.datos)});location.reload()}catch(e){alert('Ese archivo no es una copia válida de Forja2.')}}
 /* aviso de versión nueva */
 let nueva=0;
 async function buscaVersion(manual){if(!window.Android)return;try{const r=await fetch('https://api.github.com/repos/Adriii192/Forja2/releases/latest');if(!r.ok)throw 0;
@@ -231,7 +243,7 @@ function progreso(){return `${avisoWidget()}<h1>Progreso</h1>${actCard()}${grafC
  ${S.pesos.slice(-10).reverse().map(p=>`<div class="c">${p.f}: ${p.kg} kg</div>`).join('')}${motivacion()}<h2>Entrenamientos</h2>
  ${S.historial.slice().reverse().map(h=>`<div class="c"><b>${new Date(h.f).toLocaleDateString('es')} · ${h.min} min${h.modo?' · '+h.modo:''}</b><br><small>${h.ej.map(e=>e.n+(e.kg?` (${e.kg} kg)`:'')+(e.reps?.some(v=>v)?': '+e.reps.join('/')+(e.seg?' s':''):'')).join(', ')}</small></div>`).join('')||'<p>Aún no hay ninguno.</p>'}`}
 function apunta(k){if(k>0){S.pesos=[...S.pesos.filter(p=>p.f!==hoy()),{f:hoy(),kg:k}];S.peso=k;guarda();render()}}
-function ajustes(){return `<h1>Ajustes</h1><button onclick="verTour()">👋 Ver la presentación de la app</button>${widgetUI()}${ajustesSonido()}<button class="p" onclick="S.ok=false;paso=1;visto=-1;render()">Editar mis datos y objetivos</button><h2>💾 Copia de seguridad</h2><div class="c"><button onclick="exporta()">Guardar copia</button><p class="s">Puedes guardarla en Drive. Incluye datos personales: no la compartas.</p><small>Recuperar una copia</small><input type="file" onchange="importa(this.files[0])"></div><button onclick="buscaVersion(true)">🔄 Buscar actualización</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
+function ajustes(){return `<h1>Ajustes</h1>${PF.lista.length>1?`<p class="s">Estás en el perfil de <b>${esc(etiquetaPerfil(PF.lista.find(p=>p.id===PF.act),PF.lista.findIndex(p=>p.id===PF.act)))}</b>. ${PRINCIPAL?'Pasos y widget solo cuentan en este perfil.':'Los pasos y el widget solo funcionan en el primer perfil.'}</p>`:''}${PRINCIPAL?'':'<button onclick="borraPerfil()">🗑️ Borrar a esta persona</button>'}<button onclick="verTour()">👋 Ver la presentación de la app</button>${widgetUI()}${ajustesSonido()}<button class="p" onclick="S.ok=false;paso=1;visto=-1;render()">Editar mis datos y objetivos</button><h2>💾 Copia de seguridad</h2><div class="c"><button onclick="exporta()">Guardar copia</button><p class="s">Puedes guardarla en Drive. Incluye datos personales: no la compartas.</p><small>Recuperar una copia</small><input type="file" onchange="importa(this.files[0])"></div><button onclick="buscaVersion(true)">🔄 Buscar actualización</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
 let dir='der',visto=-1;
 function mueve(n){if(n>0&&PASOS_REQ[paso]&&!PASOS_REQ[paso]())return aviso();if(n>0&&paso===7){S.faseNut='';S.ajusteK=0}if(n>0&&S.exp&&paso>=PASO_EVAL)S.nivel=nivelCalc();dir=n>0?'der':'izq';if(paso+n>=PASOS.length){S.ok=true;vista='hoy';visto=-1;guarda()}else paso=Math.max(0,paso+n);render();scrollTo(0,0)}
 const PASO_EVAL=9;
@@ -244,8 +256,8 @@ function render(){
  if(antes){document.querySelectorAll('#m details').forEach(d=>abiertos[claveDet(d)]=d.open);document.querySelectorAll('#m input[id]:not([type=file]),#m select[id]').forEach(x=>escrito[x.id]=x.type==='checkbox'?x.checked:x.value)}
  if(typeof tourOn!=='undefined'&&tourOn){$('#n').innerHTML='';$('#m').innerHTML=tourVista();visto=-1;return}
  if(!S.ok){const nuevo=visto!==paso;visto=paso;$('#n').innerHTML='';
-  $('#m').innerHTML=`<header>${paso?'<button class="atr" onclick="mueve(-1)" aria-label="Atrás">‹</button>':''}<div class="barra"><div style="width:${paso/(PASOS.length-1)*100}%"></div></div></header><section class="${nuevo?dir:''}">${PASOS[paso]()}</section><footer><button class="p" onclick="mueve(1)">${paso===PASOS.length-1?'Crear mi plan 🚀':paso?'Continuar':'Empezar'}</button></footer>`;
+  $('#m').innerHTML=`${PF.lista.length>1?perfilBar():''}<header>${paso?'<button class="atr" onclick="mueve(-1)" aria-label="Atrás">‹</button>':''}<div class="barra"><div style="width:${paso/(PASOS.length-1)*100}%"></div></div></header><section class="${nuevo?dir:''}">${PASOS[paso]()}</section><footer><button class="p" onclick="mueve(1)">${paso===PASOS.length-1?'Crear mi plan 🚀':paso?'Continuar':'Empezar'}</button></footer>`;
   activaRuedas();return}
- $('#m').innerHTML=`${avisoVersion()}<section class="${visto!==vista?'der entra':''}">${{hoy:hoyV,plan:planV,comida,progreso,ajustes}[vista]()}</section>`;visto=vista;
+ $('#m').innerHTML=`${perfilBar()}${avisoVersion()}<section class="${visto!==vista?'der entra':''}">${{hoy:hoyV,plan:planV,comida,progreso,ajustes}[vista]()}</section>`;visto=vista;
  if(antes){document.querySelectorAll('#m details').forEach(d=>{const k=claveDet(d);if(k in abiertos)d.open=abiertos[k]});for(const id in escrito){const x=document.getElementById(id);if(x)x.type==='checkbox'?x.checked=escrito[id]:x.value=escrito[id]}}
  $('#n').innerHTML=[['hoy','🏋️','Entreno'],['plan','🗺️','Mi plan'],['comida','🥗','Comida'],['progreso','📈','Progreso'],['ajustes','⚙️','Ajustes']].map(([v,i,t])=>`<button class="${vista===v?'on':''}" onclick="para();vista='${v}';render();scrollTo(0,0)"><i>${i}</i>${t}</button>`).join('')}

@@ -21,7 +21,7 @@ const WID={Lima:['#141414','#ffffff','#ccff44'],Océano:['#0b1f33','#cfe8ff','#4
 const WIDG={Noche:['#1b0a5c','#7b3fe4','#ffffff','#ff5d8f','c'],Atardecer:['#ff512f','#dd2476','#ffffff','#ffe259','o'],Aurora:['#0f2027','#2c7a7b','#e6fffb','#7fffd4','r'],Menta:['#0f9b8e','#38ef7d','#06352b','#ffffff','z'],Lava:['#200122','#6f0000','#ffe6e6','#ffb347','b'],Cielo:['#2193b0','#6dd5ed','#ffffff','#fff3a0','o']};
 const DECOS=[['n','Sin adorno'],['r','Rayas'],['c','Círculos'],['o','Olas'],['z','👟 Zapatilla'],['b','Barra']];
 const wid=()=>({tam:'n',d:'a',f:'#141414',t:'#ffffff',a:'#ccff44',o:90,g:'',dec:'n',...(S.widget||{})});
-function enviaWidget(){const A=window.Android;if(!A?.widgetDatos)return;const w=wid();try{A.widgetFondo?.(w.g||'',w.dec);A.widgetTam?.(w.tam);A.widgetEstilo(w.f,w.t,w.a,w.d,w.o);A.widgetDatos(S.peso,S.altura,extraHoy().reduce((a,x)=>a+x.km,0),extraHoy().reduce((a,x)=>a+x.km*S.peso*FACT[x.t],0))}catch(e){}}
+function enviaWidget(){const A=window.Android;if(!A?.widgetDatos||!PRINCIPAL)return;const w=wid();try{A.widgetFondo?.(w.g||'',w.dec);A.widgetTam?.(w.tam);A.widgetEstilo(w.f,w.t,w.a,w.d,w.o);A.widgetDatos(S.peso,S.altura,extraHoy().reduce((a,x)=>a+x.km,0),extraHoy().reduce((a,x)=>a+x.km*S.peso*FACT[x.t],0))}catch(e){}}
 function ponWidget(k,v){S.widget={...wid(),[k]:k==='o'?+v:v};guarda();enviaWidget();if(k==='o'||/^#/.test(v)){vistaPrevia();const l=$('#wo');if(l)l.textContent=100-wid().o}else render()}
 function presetWidget(n){const[f,t,a]=WID[n];S.widget={...wid(),f,t,a,g:'',dec:'n'};guarda();enviaWidget();render()}
 function presetDeg(n){const[f,g,t,a,dec]=WIDG[n];S.widget={...wid(),f,g,t,a,dec};guarda();enviaWidget();render()}
@@ -53,8 +53,8 @@ function anadeWidget(){const A=window.Android;let ok=false;try{ok=A?.anadirWidge
 /* pasos por horas: el aumento desde la última lectura se reparte entre esas horas */
 function repartePasos(n){const d=hoy(),prev=S.pasosD?.[d]||0,ahora=Date.now(),delta=n-prev;S.pasosH=S.pasosH||{};if(delta>0){const a=S.pasosH[d]||(S.pasosH[d]=Array(24).fill(0)),ini0=new Date(d+'T00:00:00').getTime(),desde=S.ultLec&&S.ultLec>ini0?S.ultLec:ini0,t=Math.max(1,ahora-desde);for(let h=0;h<24;h++){const a0=ini0+h*36e5,o=Math.min(ahora,a0+36e5)-Math.max(desde,a0);if(o>0)a[h]+=delta*o/t}}S.ultLec=ahora;const ks=Object.keys(S.pasosH);if(ks.length>120)ks.sort().slice(0,ks.length-120).forEach(k=>delete S.pasosH[k])}
 function fusionaHist(){try{const h=JSON.parse(window.Android?.pasosHist?.()||'{}');S.pasosD=S.pasosD||{};for(const[k,v]of Object.entries(h))if(k!==hoy())S.pasosD[k]=Math.max(S.pasosD[k]||0,v)}catch(e){}}
-function pasosLeidos(n){if(n<0){S.sinSensor=true}else{S.sinSensor=false;repartePasos(n);S.pasosD={...(S.pasosD||{}),[hoy()]:n};}guarda();enviaWidget();if(['hoy','progreso'].includes(vista)&&!document.querySelector('#m :focus'))render()}
-function leePasos(){if(!S.fix24){S.pasosD={};S.pasosH={};S.ultLec=0;S.fix24=true;guarda()}fusionaHist();if(window.Android?.pasos)window.Android.pasos()}
+function pasosLeidos(n){if(!PRINCIPAL)return;if(n<0){S.sinSensor=true}else{S.sinSensor=false;repartePasos(n);S.pasosD={...(S.pasosD||{}),[hoy()]:n};}guarda();enviaWidget();if(['hoy','progreso'].includes(vista)&&!document.querySelector('#m :focus'))render()}
+function leePasos(){if(!PRINCIPAL)return;if(!S.fix24){S.pasosD={};S.pasosH={};S.ultLec=0;S.fix24=true;guarda()}fusionaHist();if(window.Android?.pasos)window.Android.pasos()}
 function anadeAct(){const km=+$('#ak').value.replace(',','.'),t=$('#at').value;if(!(km>0&&km<300))return alert('Pon los kilómetros.');S.extraAct={...S.extraAct,[hoy()]:[...extraHoy(),{t,km}]};guarda();enviaWidget();render()}
 function quitaAct(i){S.extraAct={...S.extraAct,[hoy()]:extraHoy().filter((_,j)=>j!==i)};guarda();enviaWidget();render()}
 function actCard(){const n=pasosHoy(),e=extraHoy(),nat=!!window.Android?.pasos,
