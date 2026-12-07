@@ -39,11 +39,10 @@ const CUERPOS={
  Ectomorfo:['Delgado y fino: hombros y caderas estrechos, extremidades largas. Suele costarle ganar peso.',{h:16,c:10,k:11,g:5,col:'#4fd1ff'}],
  Mesomorfo:['Atlético: hombros anchos, cintura estrecha. Suele ganar músculo con facilidad.',{h:27,c:14,k:15,g:9,col:'#ccff44'}],
  Endomorfo:['Ancho y redondeado: cintura y caderas amplias. Suele acumular grasa con facilidad.',{h:25,c:25,k:25,g:11,col:'#ffa24c'}]};
-const dibujo=d=>`<svg class="cuerpo" viewBox="0 0 80 130" style="fill:${d.col};stroke:${d.col}"><circle cx="40" cy="15" r="11"/>
-<path d="M${40-d.h} 33Q40 27 ${40+d.h} 33Q${40+d.c} 52 ${40+d.c} 62L${40+d.k} 76H${40-d.k}L${40-d.c} 62Q${40-d.c} 52 ${40-d.h} 33Z"/>
-<g fill="none" stroke-linecap="round"><path stroke-width="${d.g*.8}" d="M${40-d.h} 37L${34-d.h} 75M${40+d.h} 37L${46+d.h} 75"/><path stroke-width="${d.g}" d="M${40-d.k/2} 77L${38-d.k/2} 122M${40+d.k/2} 77L${42+d.k/2} 122"/></g></svg>`;
+const FOTOC={Ectomorfo:'ecto',Mesomorfo:'meso',Endomorfo:'endo'};
+const dibujo=(d,n)=>`<img class="cuerpo" src="img/cuerpo_${FOTOC[n]}.jpg" alt="${n}">`;
 function tipo(n){let c=[].concat(S.cuerpo).filter(x=>CUERPOS[x]);if(n==='No lo sé')c=[n];else c=c.includes(n)?c.filter(x=>x!==n):[...c,n].slice(-2);S.cuerpo=c;guarda();render()}
-const cuerpos=()=>{const c=[].concat(S.cuerpo);return Object.entries(CUERPOS).map(([n,[t,d]])=>`<button class="op cu ${c.includes(n)?'on':''}" onclick="tipo('${n}')">${dibujo(d)}<span><b>${n}</b><small>${t}</small></span></button>`).join('')+`<button class="op ${c.includes('No lo sé')?'on':''}" onclick="tipo('No lo sé')"><i>🤔</i><span><b>No lo sé</b></span></button><p class="s">Puedes marcar dos si eres una mezcla. Es una clasificación orientativa con poca base científica: tus calorías se calculan con tus medidas.</p>`};
+const cuerpos=()=>{const c=[].concat(S.cuerpo);return Object.entries(CUERPOS).map(([n,[t,d]])=>`<button class="op cu ${c.includes(n)?'on':''}" onclick="tipo('${n}')">${dibujo(d,n)}<span><b>${n}</b><small>${t}</small></span></button>`).join('')+`<button class="op ${c.includes('No lo sé')?'on':''}" onclick="tipo('No lo sé')"><i>🤔</i><span><b>No lo sé</b></span></button><p class="s">Puedes marcar dos si eres una mezcla. Es una clasificación orientativa con poca base científica: tus calorías se calculan con tus medidas.</p>`};
 
 /* tarjetas de opción */
 const ICO={Masculino:'👨',Femenino:'👩','Ganar músculo':'💪','Perder grasa':'🔥','Ganar fuerza':'🏋️','Mejorar condición física':'🏃',Principiante:'🌱',Intermedio:'⚡',Avanzado:'🏆',Espalda:'🔙',Hombro:'🤷',Rodilla:'🦵',Muñeca:'✋',Pierna:'🦿',Tobillo:'🦶'};
