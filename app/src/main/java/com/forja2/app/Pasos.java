@@ -47,8 +47,9 @@ public class Pasos extends BroadcastReceiver {
       p.edit().putString("pdia", d).putFloat("pbase", contador).putLong("pprev", 0).apply();
     }
     float base = p.getFloat("pbase", 0);
-    if (contador < base) { base = 0; p.edit().putFloat("pbase", 0).apply(); }   // el móvil se reinició
+    if (contador < base) { p.edit().putLong("pprev", p.getLong("pult", 0)).putFloat("pbase", 0).apply(); base = 0; }   // el móvil se reinició: guardamos lo de hoy
     long n = p.getLong("pprev", 0) + (long) (contador - base);
+    if (n < 0) n = 0;
     p.edit().putLong("pult", n).apply();
     return n;
   }
@@ -58,20 +59,30 @@ public class Pasos extends BroadcastReceiver {
     PendingIntent p = PendingIntent.getBroadcast(c, 20, new Intent(c, Pasos.class).setAction("MEDIANOCHE"),
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     Calendar m = Calendar.getInstance();
-    m.add(Calendar.DAY_OF_YEAR, 1); m.set(Calendar.HOUR_OF_DAY, 0); m.set(Calendar.MINUTE, 1);
-    a.setInexactRepeating(AlarmManager.RTC, m.getTimeInMillis(), AlarmManager.INTERVAL_DAY, p);
+    m.add(Calendar.DAY_OF_YEAR, 1); m.set(Calendar.HOUR_OF_DAY, 0); m.set(Calendar.MINUTE, 0); m.set(Calendar.SECOND, 20);
+    a.cancel(p);
+    a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, m.getTimeInMillis(), p);   // aviso de las 00:00, también con el móvil dormido
+  }
+
+  /* arreglo de la v0.1.24: las actualizaciones sumaban todos los pasos del móvil desde el último arranque */
+  static void arregla(Context c) {
+    SharedPreferences p = pref(c);
+    if (p.getBoolean("fix24", false)) return;
+    p.edit().putBoolean("fix24", true).putString("pdia", "").putLong("pult", 0).putLong("pprev", 0).putString("hist", "{}").apply();
   }
 
   @Override public void onReceive(Context c, Intent i) {
     String ac = i.getAction();
     if (!pref(c).getBoolean("pactivo", false)) return;
-    if (Intent.ACTION_BOOT_COMPLETED.equals(ac) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(ac)) {
+    if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(ac)) { programa(c); return; }   // al actualizar el contador NO se reinicia
+    if (Intent.ACTION_BOOT_COMPLETED.equals(ac)) {
       programa(c);
-      // tras reiniciar el contador vuelve a cero: guardamos lo que llevábamos hoy
+      // tras reiniciar el móvil el contador vuelve a cero: guardamos lo que llevábamos hoy
       if (hoy().equals(pref(c).getString("pdia", "")))
         pref(c).edit().putLong("pprev", pref(c).getLong("pult", 0)).putFloat("pbase", 0).apply();
       return;
     }
+    programa(c);
     PendingResult r = goAsync();
     if (!lee(c, v -> { SharedPreferences q = pref(c); String viejo = q.getString("pdia", "");
       if (!viejo.isEmpty() && !viejo.equals(hoy())) { float b = q.getFloat("pbase", 0); guardaHist(c, viejo, q.getLong("pprev", 0) + (long) (v >= b ? v - b : v)); }

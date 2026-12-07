@@ -54,7 +54,7 @@ function anadeWidget(){const A=window.Android;let ok=false;try{ok=A?.anadirWidge
 function repartePasos(n){const d=hoy(),prev=S.pasosD?.[d]||0,ahora=Date.now(),delta=n-prev;S.pasosH=S.pasosH||{};if(delta>0){const a=S.pasosH[d]||(S.pasosH[d]=Array(24).fill(0)),ini0=new Date(d+'T00:00:00').getTime(),desde=S.ultLec&&S.ultLec>ini0?S.ultLec:ini0,t=Math.max(1,ahora-desde);for(let h=0;h<24;h++){const a0=ini0+h*36e5,o=Math.min(ahora,a0+36e5)-Math.max(desde,a0);if(o>0)a[h]+=delta*o/t}}S.ultLec=ahora;const ks=Object.keys(S.pasosH);if(ks.length>120)ks.sort().slice(0,ks.length-120).forEach(k=>delete S.pasosH[k])}
 function fusionaHist(){try{const h=JSON.parse(window.Android?.pasosHist?.()||'{}');S.pasosD=S.pasosD||{};for(const[k,v]of Object.entries(h))if(k!==hoy())S.pasosD[k]=Math.max(S.pasosD[k]||0,v)}catch(e){}}
 function pasosLeidos(n){if(n<0){S.sinSensor=true}else{S.sinSensor=false;repartePasos(n);S.pasosD={...(S.pasosD||{}),[hoy()]:n};}guarda();enviaWidget();if(['hoy','progreso'].includes(vista)&&!document.querySelector('#m :focus'))render()}
-function leePasos(){fusionaHist();if(window.Android?.pasos)window.Android.pasos()}
+function leePasos(){if(!S.fix24){S.pasosD={};S.pasosH={};S.ultLec=0;S.fix24=true;guarda()}fusionaHist();if(window.Android?.pasos)window.Android.pasos()}
 function anadeAct(){const km=+$('#ak').value.replace(',','.'),t=$('#at').value;if(!(km>0&&km<300))return alert('Pon los kilómetros.');S.extraAct={...S.extraAct,[hoy()]:[...extraHoy(),{t,km}]};guarda();enviaWidget();render()}
 function quitaAct(i){S.extraAct={...S.extraAct,[hoy()]:extraHoy().filter((_,j)=>j!==i)};guarda();enviaWidget();render()}
 function actCard(){const n=pasosHoy(),e=extraHoy(),nat=!!window.Android?.pasos,

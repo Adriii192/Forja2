@@ -137,6 +137,7 @@ public class MainActivity extends Activity {
   }
 
   private void leerPasos() {
+    Pasos.arregla(this);
     getSharedPreferences("forja", MODE_PRIVATE).edit().putBoolean("pactivo", true).apply();
     Pasos.programa(this);
     if (!Pasos.lee(this, v -> { long n = Pasos.hoyPasos(this, v); js("pasosLeidos(" + n + ")"); WidgetPasos.pinta(this); })) js("pasosLeidos(-1)");
