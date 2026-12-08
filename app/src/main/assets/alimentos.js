@@ -26,10 +26,17 @@ const EXTRA=[
 ['Coca-Cola / refresco con azúcar',42,0,10.6,0,0,10.6,0],['Refresco zero',0,0,0,0,0,0,0],['Zumo de naranja',45,.7,10,.2,.2,8.4,0],['Cerveza',43,.4,3.6,0,0,0,.01],['Vino tinto',85,.1,2.6,0,0,.6,0],['Café solo',2,.1,0,0,0,0,0],
 ['Mayonesa',680,1,2,75,0,1,1.5],['Ketchup',110,1.2,26,.1,.9,22,2],['Mantequilla',740,.8,.1,82,0,.1,.1],['Proteína en polvo (whey)',380,78,6,6,1,4,.5,[30,'cacito']]];
 const micro=a=>{if(MIC[a])return MIC[a];const p=(S.productos||[]).find(x=>x.id===a);return p?[p.fi||0,p.az||0,p.sa||0]:[0,0,0]};
-const MI0=()=>({fi:0,az:0,sa:0});
-const m100=(o,x,g)=>{o.fi+=(x.fi||0)*g/100;o.az+=(x.az||0)*g/100;o.sa+=(x.sa||0)*g/100;return o};
-const filaMic=m=>`🌾 Fibra ${m.fi.toFixed(1).replace('.',',')} g · 🍬 Azúcares ${m.az.toFixed(1).replace('.',',')} g · 🧂 Sal ${m.sa.toFixed(1).replace('.',',')} g`;
-const microIng=ing=>ing.reduce((o,[a,g])=>{const[fi,az,sa]=micro(a);return m100(o,{fi,az,sa},g)},MI0());
+/* grasa saturada: estimación a partir del tipo de alimento (qué parte de su grasa suele ser saturada) */
+const SATF=[[/coco|palma/i,.85],[/mantequilla|nata |crema de leche|manteca/i,.65],[/chocolate|cacao|nutella|crema de cacao/i,.6],[/queso|yogur|leche|kefir|cuajada|requeson|mozzarella|burrata|feta|roquefort|parmesano/i,.64],
+ [/cordero/i,.45],[/ternera|vaca|buey|hamburguesa|burger|carne picada|solomillo|entrecot|chuleta/i,.42],[/cerdo|jam[oó]n|bacon|panceta|chorizo|salchicha|lomo|longaniza|salami|embutido|morcilla|fuet/i,.38],
+ [/pollo|pavo|conejo|pechuga|muslo/i,.3],[/huevo|tortilla/i,.31],[/salm[oó]n|at[uú]n|sardina|caballa|anchoa|boquer|trucha|arenque/i,.2],[/merluza|bacalao|lubina|dorada|pescado|gamba|langostino|calamar|pulpo|mejill|marisco|sepia/i,.25],
+ [/aceite de oliva|aceituna|oliva/i,.15],[/aguacate/i,.15],[/aceite|girasol|soja|ma[ií]z/i,.12],[/nuez|almendra|avellana|pistacho|anacardo|cacahuete|casta[nñ]a|semilla|s[eé]samo|chía|lino|pipas|tahini|mantequilla de cacahuete/i,.13],
+ [/galleta|bollo|croissant|donut|pizza|nachos|totopos|patatas fritas|snack|helado|tarta|pastel|napolitana|palmera/i,.4]];
+const satEst=(n,gr)=>{if(!(gr>0))return 0;const t=String(n||'');for(const[r,f]of SATF)if(r.test(t))return gr*f;return gr*.25};
+const MI0=()=>({fi:0,az:0,sa:0,gs:0});
+const m100=(o,x,g)=>{o.fi+=(x.fi||0)*g/100;o.az+=(x.az||0)*g/100;o.sa+=(x.sa||0)*g/100;o.gs+=(x.gs!=null?+x.gs:satEst(x.n,x.gr))*g/100;return o};
+const filaMic=m=>`🌾 Fibra ${m.fi.toFixed(1).replace('.',',')} g · 🍬 Azúcares ${m.az.toFixed(1).replace('.',',')} g · 🧂 Sal ${m.sa.toFixed(1).replace('.',',')} g${m.gs!==undefined?` · 🥓 Saturada ≈${m.gs.toFixed(1).replace('.',',')} g`:''}`;
+const microIng=ing=>ing.reduce((o,[a,g])=>{const[fi,az,sa]=micro(a),f=(typeof buscaAl==='function'&&buscaAl(a))||{};return m100(o,{fi,az,sa,n:a,gr:f.gr||0},g)},MI0());
 /* base completa: recetas + productos + extra + mis alimentos */
 function FOODS(){const m=new Map();
  for(const[id,x]of Object.entries(AL)){if(id[0]==='_')continue;const[fi,az,sa]=micro(id),u=UN[id];m.set(x[0].toLowerCase(),{n:x[0],k:x[1],p:x[2],h:x[3],gr:x[4],fi,az,sa,u})}
@@ -67,10 +74,10 @@ function miComida(P,t){const L=(S.comido[P.f]||[]).map((x,i)=>({x,i})).filter(o=
  <div class="c"><b>Total</b><br>${fila(tot)}<br>${filaMic(mi)}</div>${constructor(t)}
  <input id="pln${t}" placeholder="Nombre (p. ej. Pizza del viernes)"><button onclick="guardaPlantilla('${t}')">💾 Guardar para repetirla</button><button onclick="vuelvePropuesta('${t}')">↩️ Volver a la propuesta de la app</button></details>`}
 /* total de fibra, azúcares y sal del día */
-function microDia(P){const o=MI0();P.com.forEach(x=>m100(o,x,x.g));if(P.propio&&!P.ay)desayunoCalc().forEach(x=>m100(o,x,x.g));P.comidas.forEach(c=>{if(c.ing){const m=microIng(c.ing);o.fi+=m.fi;o.az+=m.az;o.sa+=m.sa}});return o}
+function microDia(P){const o=MI0();P.com.forEach(x=>m100(o,x,x.g));if(P.propio&&!P.ay)desayunoCalc().forEach(x=>m100(o,x,x.g));P.comidas.forEach(c=>{if(c.ing){const m=microIng(c.ing);o.fi+=m.fi;o.az+=m.az;o.sa+=m.sa;o.gs+=m.gs}});return o}
 function microCard(P){const m=microDia(P),fi=Math.max(20,Math.round(14*P.obj.k/1000)),az=Math.round(P.obj.k*.1/4);
  const col=(n,v,mx,u,bien,c)=>`<div>${n}<b>${v.toFixed(1).replace('.',',')}${bien?'/'+mx:' / máx. '+mx} ${u}</b><div class="barra"><div style="width:${Math.min(100,v/mx*100)}%;background:${!bien&&v>mx?'#ff5d5d':c}"></div></div></div>`;
- return `<div class="macros">${col('🌾 Fibra',m.fi,fi,'g',true,'#4cd964')}${col('🍬 Azúcares',m.az,az,'g',false,'#ffd43b')}${col('🧂 Sal',m.sa,5,'g',false,'#4fd1ff')}</div><p class="s">Fibra: unos 14 g por cada 1000 kcal. Azúcares y sal: tope orientativo de la OMS (azúcares libres bajo el 10 % de las kcal; sal bajo 5 g). Los azúcares de la fruta y la leche también suman aquí.</p>`}
+ return `<div class="macros mic">${col('🌾 Fibra',m.fi,fi,'g',true,'#4cd964')}${col('🍬 Azúcares',m.az,az,'g',false,'#ffd43b')}${col('🧂 Sal',m.sa,5,'g',false,'#4fd1ff')}${col('🥓 Grasa saturada',m.gs,Math.round(P.obj.k*.1/9),'g',false,'#ff8a65')}</div><p class="s">Fibra: unos 14 g por cada 1000 kcal. Azúcares y sal: tope orientativo de la OMS (azúcares libres bajo el 10 % de las kcal; sal bajo 5 g; grasa saturada bajo el 10 % de las kcal, y es una estimación según el tipo de alimento). Los azúcares de la fruta y la leche también suman aquí.</p>`}
 /* ===== más alimentos (por 100 g, orientativo) ===== */
 EXTRA.push(
 ['Queso roquefort',369,21.5,2,31,0,.5,3.5],['Queso azul / gorgonzola',353,21,2.3,29,0,.5,2.7],['Queso parmesano',431,38,4,29,0,.9,1.7],['Queso feta',264,14,4,21,0,4,2.8],['Queso de cabra',364,22,2.5,30,0,.5,1.8],['Queso manchego curado',420,28,.5,35,0,.5,1.8],['Queso brie / camembert',334,21,.5,28,0,.5,1.6],['Queso emmental',380,28,0,29,0,.3,.9],['Queso cheddar',403,25,1.3,33,0,.5,1.8],['Queso crema para untar',345,6,4,34,0,3.5,.8],['Mascarpone',429,4.5,3.5,44,0,3.5,.1],['Requesón',98,11,3.4,4.3,0,2.7,.8],['Queso fresco 0% (tarrina)',50,8,3.5,.2,0,3,.4],

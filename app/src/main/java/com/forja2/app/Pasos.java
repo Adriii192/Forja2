@@ -74,15 +74,17 @@ public class Pasos extends BroadcastReceiver {
   @Override public void onReceive(Context c, Intent i) {
     String ac = i.getAction();
     if (!pref(c).getBoolean("pactivo", false)) return;
-    if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(ac)) { programa(c); return; }   // al actualizar el contador NO se reinicia
+    if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(ac)) { programa(c); PasosServicio.arranca(c); return; }   // al actualizar el contador NO se reinicia
     if (Intent.ACTION_BOOT_COMPLETED.equals(ac)) {
       programa(c);
       // tras reiniciar el móvil el contador vuelve a cero: guardamos lo que llevábamos hoy
       if (hoy().equals(pref(c).getString("pdia", "")))
         pref(c).edit().putLong("pprev", pref(c).getLong("pult", 0)).putFloat("pbase", 0).apply();
+      PasosServicio.arranca(c);
       return;
     }
     programa(c);
+    PasosServicio.arranca(c);
     PendingResult r = goAsync();
     if (!lee(c, v -> { SharedPreferences q = pref(c); String viejo = q.getString("pdia", "");
       if (!viejo.isEmpty() && !viejo.equals(hoy())) { float b = q.getFloat("pbase", 0); guardaHist(c, viejo, q.getLong("pprev", 0) + (long) (v >= b ? v - b : v)); }

@@ -1,5 +1,6 @@
 package com.forja2.app;
 
+import android.content.SharedPreferences;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -140,7 +141,14 @@ public class MainActivity extends Activity {
     Pasos.arregla(this);
     getSharedPreferences("forja", MODE_PRIVATE).edit().putBoolean("pactivo", true).apply();
     Pasos.programa(this);
-    if (!Pasos.lee(this, v -> { long n = Pasos.hoyPasos(this, v); js("pasosLeidos(" + n + ")"); WidgetPasos.pinta(this); })) js("pasosLeidos(-1)");
+    PasosServicio.arranca(this);
+    final boolean[] respondido = {false};
+    if (!Pasos.lee(this, v -> { long n = Pasos.hoyPasos(this, v); respondido[0] = true; js("pasosLeidos(" + n + ")"); WidgetPasos.pinta(this); })) { js("pasosLeidos(-1)"); return; }
+    /* si el sensor no contesta enseguida, usamos lo que el servicio ya tiene guardado */
+    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+      SharedPreferences q = Pasos.pref(this);
+      if (!respondido[0] && Pasos.hoy().equals(q.getString("pdia", ""))) js("pasosLeidos(" + q.getLong("pult", 0) + ")");
+    }, 1500);
   }
 
   @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
