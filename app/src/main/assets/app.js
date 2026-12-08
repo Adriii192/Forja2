@@ -1,5 +1,5 @@
 const BASE={ok:false,nombre:'',sexo:'Masculino',edad:30,altura:170,peso:70,objetivo:70,cuerpo:[],metas:[],nivel:'Principiante',exp:'',flex:0,sent:20,planchaS:30,foco:[],estilo:'Mixto',salud:[],diaSel:'',lesiones:[],aveces:[],molesta:{},dias:3,min:45,
- material:['mancuernas','comba','goma'],barra:2,discos:[{kg:1.25,n:4},{kg:2.5,n:0}],gomas:'Una dura y una de tela (suave)',otro:'',
+ material:['mancuernas','comba','goma'],lugar:'casa',matPor:{},barra:2,discos:[{kg:1.25,n:4},{kg:2.5,n:0}],gomas:'Una dura y una de tela (suave)',otro:'',
  evita:[],desayuno:[],propio:null,cambio:{},modo:'Mixto',zonas:[],productos:[],misEj:[],autoDes:true,fijo:{},comprado:[],huecos:[],elegida:{},sust:{},comido:{},inten:{},fotos:[],ayunos:[],historial:[],pesos:[],colores:{fondo:'#141414',tarjeta:'#242426',acento:'#ccff44',texto:'#ffffff'}};
 /* perfiles: el primero ('0') usa la clave de siempre, así las actualizaciones lo respetan */
 const PK='forja2_perfiles';let PF={act:'0',lista:[{id:'0',n:''}]};
@@ -29,10 +29,20 @@ function elige(k,v){S[k]=v;guarda();render()}
 function marca(k,v){S[k]=S[k].includes(v)?S[k].filter(x=>x!==v):[...S[k],v];guarda();render()}
 
 /* mancuernas: pesos posibles cargando igual ambos lados */
+const GYMKG=[...Array.from({length:24},(_,i)=>2.5*(i+1)),...Array.from({length:28},(_,i)=>65+5*i)];
+const kgLista=()=>S.lugar==='gym'?GYMKG:[...new Set([...pesos(2),...pesos(1)])].sort((a,b)=>a-b);
 function pesos(unidades){let t=new Set([0]);for(const d of S.discos){const porLado=Math.floor(d.n/(2*unidades)),nu=new Set();for(const a of t)for(let i=0;i<=porLado;i++)nu.add(a+i*d.kg);t=nu}return [...t].map(x=>+(S.barra+2*x).toFixed(2)).sort((a,b)=>a-b)}
 const MAT=['mancuernas','comba','goma','banco','dominadas','kettlebell','rueda','bici'];
 const NMAT={mancuernas:'Mancuernas',comba:'Comba',goma:'Gomas',banco:'Banco',dominadas:'Barra de dominadas',kettlebell:'Pesa rusa',rueda:'Rueda abdominal',bici:'Bici estática'};
-const material=()=>`<div class="c">${[...MAT,...new Set(S.misEj.map(e=>e.m).filter(m=>m!=='nada'&&!MAT.includes(m)))].map(m=>`<button class="${S.material.includes(m)?'on':''}" data-m="${esc(m)}" onclick="marca('material',this.dataset.m)">${esc(NMAT[m]||m)}</button>`).join('')}
+const MATC=['dominadas','banco','comba','goma','mancuernas','kettlebell'];
+const matLista=()=>S.lugar==='calle'?MATC:MAT;
+const nmat=m=>S.lugar==='calle'&&m==='dominadas'?'Barras del parque / dominadas':NMAT[m]||m;
+const LUGARES=[['casa','🏠 En casa','Con el material que tengas'],['gym','🏋️ En el gimnasio','Máquinas, poleas y barras: no hace falta decir material'],['calle','🌳 En la calle','Parque, barras y banco: dime qué llevas'] ];
+const lugarUI=()=>`<div class="c">${LUGARES.map(([k,n,d])=>`<button class="op ${S.lugar===k?'on':''}" onclick="ponLugar('${k}')"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`;
+function ponLugar(l){if(l===S.lugar)return;S.matPor={...(S.matPor||{}),[S.lugar]:S.material};S.lugar=l;
+ S.material=l==='gym'?MAT.slice():(S.matPor[l]||(l==='calle'?['dominadas','comba']:['mancuernas','comba','goma']));
+ if(typeof limpiaSesion==='function')limpiaSesion();guarda();render()}
+const material=()=>`<div class="c">${[...matLista(),...new Set(S.misEj.map(e=>e.m).filter(m=>m!=='nada'&&!MAT.includes(m)))].map(m=>`<button class="${S.material.includes(m)?'on':''}" data-m="${esc(m)}" onclick="marca('material',this.dataset.m)">${esc(nmat(m))}</button>`).join('')}
  <p class="s">El banco se usa junto con las mancuernas.</p>
  ${campo('Peso de cada barra sin discos (kg)','barra')}
  <small>Discos en total (entre las dos mancuernas)</small>
@@ -90,7 +100,8 @@ const PASOS=[
  ()=>P('¿Alguna lesión o molestia?','Si no tienes, pulsa Continuar',tarjetas('lesiones',['Espalda','Hombro','Rodilla','Muñeca','Pierna','Tobillo'],true)+cuandoDuele()),
  ()=>P('¿Cuántos días por semana quieres entrenar?','Solo días de entreno, sin contar los de descanso. Gira la rueda',candado('dias',1,7,'días')),
  ()=>P('¿Cuánto tiempo sueles tener?','Cada día podrás cambiarlo',candado('min',10,120,'min')),
- ()=>P('¿Qué material tienes?','Ajusta tus discos',material()),
+ ()=>P('¿Dónde vas a entrenar?','Puedes cambiarlo cuando quieras en Ajustes: casa, gimnasio o calle',lugarUI()),
+ ()=>P(S.lugar==='calle'?'¿Qué material llevas o hay en tu parque?':'¿Qué material tienes?',S.lugar==='calle'?'Marca lo que tengas a mano':'Ajusta tus discos',material()),
  ()=>P('¿Algo que no comas?','Lo quitamos de las recetas',evita())
 ];
 const evita=()=>varios('evita',['fruta','lácteos','huevo','pescado','carne','pollo','legumbres','frutos secos','verdura','pasta','arroz','patata']);
@@ -243,9 +254,9 @@ function progreso(){return `${avisoWidget()}<h1>Progreso</h1>${actCard()}${grafC
  ${S.pesos.slice(-10).reverse().map(p=>`<div class="c">${p.f}: ${p.kg} kg</div>`).join('')}${motivacion()}<h2>Entrenamientos</h2>
  ${S.historial.slice().reverse().map(h=>`<div class="c"><b>${new Date(h.f).toLocaleDateString('es')} · ${h.min} min${h.modo?' · '+h.modo:''}</b><br><small>${h.ej.map(e=>e.n+(e.kg?` (${e.kg} kg)`:'')+(e.reps?.some(v=>v)?': '+e.reps.join('/')+(e.seg?' s':''):'')).join(', ')}</small></div>`).join('')||'<p>Aún no hay ninguno.</p>'}`}
 function apunta(k){if(k>0){S.pesos=[...S.pesos.filter(p=>p.f!==hoy()),{f:hoy(),kg:k}];S.peso=k;guarda();render()}}
-function ajustes(){return `<h1>Ajustes</h1>${PF.lista.length>1?`<p class="s">Estás en el perfil de <b>${esc(etiquetaPerfil(PF.lista.find(p=>p.id===PF.act),PF.lista.findIndex(p=>p.id===PF.act)))}</b>. ${PRINCIPAL?'Pasos y widget solo cuentan en este perfil.':'Los pasos y el widget solo funcionan en el primer perfil.'}</p>`:''}${PRINCIPAL?'':'<button onclick="borraPerfil()">🗑️ Borrar a esta persona</button>'}<button onclick="verTour()">👋 Ver la presentación de la app</button>${widgetUI()}${typeof saludUI==='function'?saludUI():''}${ajustesSonido()}<button class="p" onclick="S.ok=false;paso=1;visto=-1;render()">Editar mis datos y objetivos</button><h2>💾 Copia de seguridad</h2><div class="c"><button onclick="exporta()">Guardar copia</button><p class="s">Puedes guardarla en Drive. Incluye datos personales: no la compartas.</p><small>Recuperar una copia</small><input type="file" onchange="importa(this.files[0])"></div><button onclick="buscaVersion(true)">🔄 Buscar actualización</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
+function ajustes(){return `<h1>Ajustes</h1>${PF.lista.length>1?`<p class="s">Estás en el perfil de <b>${esc(etiquetaPerfil(PF.lista.find(p=>p.id===PF.act),PF.lista.findIndex(p=>p.id===PF.act)))}</b>. ${PRINCIPAL?'Pasos y widget solo cuentan en este perfil.':'Los pasos y el widget solo funcionan en el primer perfil.'}</p>`:''}${PRINCIPAL?'':'<button onclick="borraPerfil()">🗑️ Borrar a esta persona</button>'}<button onclick="verTour()">👋 Ver la presentación de la app</button><h2>📍 Dónde entreno</h2>${lugarUI()}${S.lugar==='gym'?'':`<details class="c" ${abierta.matAj?'open':''} ontoggle="abierta.matAj=this.open"><summary>🧰 Material (${S.lugar==='calle'?'calle':'casa'})</summary>${material()}</details>`}${widgetUI()}${typeof saludUI==='function'?saludUI():''}${ajustesSonido()}<button class="p" onclick="S.ok=false;paso=1;visto=-1;render()">Editar mis datos y objetivos</button><h2>💾 Copia de seguridad</h2><div class="c"><button onclick="exporta()">Guardar copia</button><p class="s">Puedes guardarla en Drive. Incluye datos personales: no la compartas.</p><small>Recuperar una copia</small><input type="file" onchange="importa(this.files[0])"></div><button onclick="buscaVersion(true)">🔄 Buscar actualización</button><h2>Colores</h2><div class="c">${Object.keys(S.colores).map(k=>`<small>${k}</small><input type="color" value="${S.colores[k]}" onchange="S.colores={...S.colores,${k}:this.value};guarda();pinta()">`).join('')}<button onclick="S.colores={...BASE.colores};guarda();pinta();render()">Restaurar</button></div><h2>Material</h2>${material()}`}
 let dir='der',visto=-1;
-function mueve(n){if(n>0&&PASOS_REQ[paso]&&!PASOS_REQ[paso]())return aviso();if(n>0&&paso===7){S.faseNut='';S.ajusteK=0}if(n>0&&S.exp&&paso>=PASO_EVAL)S.nivel=nivelCalc();dir=n>0?'der':'izq';if(paso+n>=PASOS.length){S.ok=true;vista='hoy';visto=-1;guarda()}else paso=Math.max(0,paso+n);render();scrollTo(0,0)}
+function mueve(n){if(n>0&&PASOS_REQ[paso]&&!PASOS_REQ[paso]())return aviso();if(n>0&&paso===7){S.faseNut='';S.ajusteK=0}if(n>0&&S.exp&&paso>=PASO_EVAL)S.nivel=nivelCalc();dir=n>0?'der':'izq';if(paso+n===PASOS.length-2&&S.lugar==='gym')n+=n>0?1:-1;if(paso+n>=PASOS.length){S.ok=true;vista='hoy';visto=-1;guarda()}else paso=Math.max(0,paso+n);render();scrollTo(0,0)}
 const PASO_EVAL=9;
 const PASOS_REQ={7:()=>S.metas.length,9:()=>S.exp};
 const aviso=()=>alert(paso===7?'Elige al menos un objetivo.':'Elige una opción.');

@@ -2,7 +2,7 @@
 const W=(s,t)=>({w:s,t}),T=(s,t)=>({t,s});
 const unir=(n,f,pausa)=>{const l=[];for(let i=0;i<n;i++){if(i)l.push(T(pausa,'💧 Descanso'));l.push(...f(i))}return l};
 const serieR=(lista,p)=>lista.flatMap((r,i)=>[...(i?[T(p,'😮‍💨 Respira')]:[]),W(r*3,`${r} ${r>1?'repeticiones':'repetición'}`)]);
-const carga=e=>['mancuernas','banco','kettlebell'].includes(e.m);
+const carga=e=>['mancuernas','banco','kettlebell'].includes(e.m)||(e.m==='gym'&&e.z!=='cardio');
 /* los ejercicios de un solo lado doblarían el tiempo: quedan fuera de las técnicas */
 const unLado=e=>/por (pierna|lado)/i.test(e.t)||['Remo con mancuerna apoyado','Sentadilla búlgara'].includes(e.n);
 const dinamico=e=>!porTiempo(e)&&!unLado(e);
@@ -94,7 +94,7 @@ function tarjetaTec(x,i){const t=TEC[x.k],e=x.e,z=ZONA[e.z];
  return `<div class="ej" style="--z:${z[1]};animation-delay:${i*60}ms"><span class="chip">${t.ic} ${t.n}</span><div class="cab"><i>${z[0]}</i><div><b>${e.n}</b><small>${e.z} · unos ${x.min} min${x.k==='militar'?` · cima ${x.n}`:['emom','densidad'].includes(x.k)?'':x.n>1?` · ${x.n} ${x.k==='aleman'?'series':'rondas'}`:''}</small></div></div>${fotos(e)}<p class="s">${e.t}</p><p class="s">🎯 ${t.que}</p>
  <button class="p" onclick="empiezaTec(${i})">▶️ Guíame</button><div class="series"><button class="${hechas[i+'-0']?'on':''}" onclick="serie(this,'${i}-0',0)">✓</button></div>
  <small>Repeticiones totales (para superarte)</small><input type="number" inputmode="numeric" value="${apuntes[e.n]?.r[0]||''}" oninput="anota('${e.n}',0,this.value)">
- ${carga(e)?`<select onchange="anotaKg('${e.n}',this.value)"><option value="">Peso usado (kg)</option>${[...new Set([...pesos(2),...pesos(1)])].sort((a,b)=>a-b).map(p=>`<option ${p===(apuntes[e.n]?.kg??ultimo(e.n))?'selected':''}>${p}</option>`).join('')}</select>`:''}
+ ${carga(e)?`<select onchange="anotaKg('${e.n}',this.value)"><option value="">Peso usado (kg)</option>${kgLista().map(p=>`<option ${p===(apuntes[e.n]?.kg??ultimo(e.n))?'selected':''}>${p}</option>`).join('')}</select>`:''}
  <details><summary>🔬 ¿Por qué funciona?</summary><p class="s">${t.por}<br>Evidencia: ${t.ev}.</p></details>
  <select onchange="cambiaEj(${i},this.value)" aria-label="Cambiar ejercicio"><option value="">🔄 Cambiar este ejercicio…</option>${disponibles().filter(t.ok).filter(y=>y!==e).map(y=>`<option value="${y.n}">${y.n} (${y.z})</option>`).join('')}</select></div>`}
 const PRINCIPIOS=[['Sobrecarga progresiva','Cada semana algo más: peso, repeticiones, series o mejor técnica. Es lo que manda.'],['Cercanía al fallo (RIR)','RIR es cuántas repeticiones te quedaban. Entre 0 y 3 la serie estimula bien; no hace falta fallar siempre.'],['Volumen','Como orientación, unas 10 o más series semanales por músculo para crecer, subiendo poco a poco.'],['Frecuencia','Trabaja cada músculo al menos 2 veces por semana.'],['Recorrido y control','Recorrido amplio, bajada controlada y sin dolor.'],['Descarga','Cada pocas semanas baja el volumen para asimilar el trabajo.'],['Las técnicas son herramientas','Sirven sobre todo para ahorrar tiempo y apretar. No sustituyen la constancia; usa pocas por sesión.']];
