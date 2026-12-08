@@ -1,7 +1,6 @@
 package com.forja2.app;
 
 import android.content.SharedPreferences;
-import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,7 +10,8 @@ import org.json.JSONObject;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-public class MainActivity extends Activity {
+public class MainActivity extends androidx.activity.ComponentActivity {
+  private androidx.activity.result.ActivityResultLauncher<java.util.Set<String>> saludLanza;
   private WebView web;
   private ValueCallback<Uri[]> pendiente;
   private String copia;
@@ -58,6 +58,21 @@ public class MainActivity extends Activity {
         leerPasos();
       });
     }
+    @JavascriptInterface public void saludConectar() {
+      runOnUiThread(() -> {
+        int st = Salud.estado(MainActivity.this);
+        if (st != 3) {
+          js("saludEstado('falta')");
+          try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Salud.PAQ))); } catch (Exception e) {}
+          return;
+        }
+        new Thread(() -> {
+          if (Salud.concedidos(MainActivity.this).contains(Salud.PERM)) { js("saludEstado('ok')"); leerSalud(); }
+          else runOnUiThread(() -> { try { saludLanza.launch(java.util.Collections.singleton(Salud.PERM)); } catch (Exception e) { js("saludEstado('no')"); } });
+        }).start();
+      });
+    }
+    @JavascriptInterface public void saludPasos() { leerSalud(); }
     @JavascriptInterface public void recordarAgua(boolean activo) {
       runOnUiThread(() -> {
         if (activo && android.os.Build.VERSION.SDK_INT >= 33
@@ -99,6 +114,11 @@ public class MainActivity extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    saludLanza = registerForActivityResult(androidx.health.connect.client.PermissionController.Companion.createRequestPermissionResultContract(Salud.PAQ), granted -> {
+      boolean ok = granted != null && granted.contains(Salud.PERM);
+      js("saludEstado('" + (ok ? "ok" : "no") + "')");
+      if (ok) leerSalud();
+    });
     web = new WebView(this);
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setDomStorageEnabled(true);
@@ -135,6 +155,10 @@ public class MainActivity extends Activity {
     });
     setContentView(web);
     web.loadUrl("file:///android_asset/index.html");
+  }
+
+  private void leerSalud() {
+    new Thread(() -> { if (Salud.estado(this) != 3) return; long n = Salud.pasosHoy(this); if (n >= 0) js("saludLeidos(" + n + ")"); }).start();
   }
 
   private void leerPasos() {
