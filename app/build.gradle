@@ -3,6 +3,7 @@ dependencies {
   implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
   implementation 'androidx.health.connect:connect-client:1.1.0-alpha07'
   implementation 'androidx.activity:activity:1.8.2'
+  implementation 'androidx.fragment:fragment:1.6.2'
   implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3'
 }
 android {
