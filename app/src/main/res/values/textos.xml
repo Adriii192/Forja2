@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="widget_desc">Pasos, distancia y calorías de hoy. Colores y diseño en Ajustes de Forja2.</string>
+  <string name="widget_desc_mini">Solo tus pasos de hoy, en un cuadradito (1x1). Se puede estirar.</string>
+  <string name="widget_desc_grande">Pasos, distancia y calorías en grande (4x2). Se puede encoger o estirar.</string>
+  <string name="widget_nombre">Forja2 · Pasos</string>
+  <string name="widget_nombre_mini">Forja2 · Pasos mini</string>
+  <string name="widget_nombre_grande">Forja2 · Pasos grande</string>
 </resources>

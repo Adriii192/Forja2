@@ -33,9 +33,17 @@
         <action android:name="MEDIANOCHE"/>
       </intent-filter>
     </receiver>
-    <receiver android:name=".WidgetPasos" android:exported="true">
+    <receiver android:name=".WidgetPasos" android:exported="true" android:label="@string/widget_nombre">
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
+    </receiver>
+    <receiver android:name=".WidgetPasosMini" android:exported="true" android:label="@string/widget_nombre_mini">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_mini"/>
+    </receiver>
+    <receiver android:name=".WidgetPasosGrande" android:exported="true" android:label="@string/widget_nombre_grande">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_grande"/>
     </receiver>
     <receiver android:name=".Agua" android:exported="false">
       <intent-filter>

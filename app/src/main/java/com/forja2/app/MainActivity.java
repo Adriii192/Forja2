@@ -31,10 +31,18 @@ public class MainActivity extends androidx.activity.ComponentActivity {
       Pasos.pref(MainActivity.this).edit().putString("wfondo2", fondo2).putString("wdec", deco).apply();
     }
     @JavascriptInterface public void widgetTam(String t) { Pasos.pref(MainActivity.this).edit().putString("wtam", t).apply(); }
+    @JavascriptInterface public boolean anadirWidgetTipo(String tipo) {
+      android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+      if (!m.isRequestPinAppWidgetSupported()) return false;
+      Class<?> k = tipo.equals("mini") ? WidgetPasosMini.class : tipo.equals("grande") ? WidgetPasosGrande.class : WidgetPasos.class;
+      return m.requestPinAppWidget(new android.content.ComponentName(MainActivity.this, k), null, null);
+    }
     @JavascriptInterface public String pasosHist() { return Pasos.pref(MainActivity.this).getString("hist", "{}"); }
     @JavascriptInterface public boolean widgetPuesto() {
       android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
-      return m.getAppWidgetIds(new android.content.ComponentName(MainActivity.this, WidgetPasos.class)).length > 0;
+      for (Class<?> k : new Class<?>[]{WidgetPasos.class, WidgetPasosMini.class, WidgetPasosGrande.class})
+        if (m.getAppWidgetIds(new android.content.ComponentName(MainActivity.this, k)).length > 0) return true;
+      return false;
     }
     @JavascriptInterface public boolean anadirWidget() {
       try {

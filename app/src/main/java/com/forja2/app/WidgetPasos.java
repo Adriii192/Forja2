@@ -48,12 +48,74 @@ public class WidgetPasos extends AppWidgetProvider {
     return b;
   }
 
-  static void tam(RemoteViews v, int id, float sp) { v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, Math.max(7f, sp)); }
+  /* ---- texto dibujado directamente en la imagen: así el tamaño elegido se ve igual en cualquier escritorio ---- */
+  static final class Tr { String s; int col; boolean neg; Tr(String s, int col, boolean neg) { this.s = s; this.col = col; this.neg = neg; } }
+
+  static float cabe(Paint p, boolean neg, String s, float maxW, float maxS) {
+    p.setFakeBoldText(neg); p.setTextSize(100f);
+    float w = p.measureText(s);
+    return Math.min(maxS, 100f * maxW / Math.max(1f, w));
+  }
+
+  static void centro(Canvas cv, Paint p, String s, float cx, float cy, float size, int col, boolean neg) {
+    p.setTextAlign(Paint.Align.CENTER); p.setFakeBoldText(neg); p.setTextSize(size); p.setColor(col);
+    Paint.FontMetrics fm = p.getFontMetrics();
+    cv.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2f, p);
+  }
+
+  /* varias piezas de texto con colores distintos en una sola línea centrada */
+  static float linea(Canvas cv, Paint p, Tr[] tr, float cx, float cy, float maxW, float maxS, float f, boolean dibuja) {
+    p.setTextAlign(Paint.Align.LEFT);
+    float w100 = 0;
+    p.setTextSize(100f);
+    for (Tr t : tr) { p.setFakeBoldText(t.neg); w100 += p.measureText(t.s); }
+    float size = Math.min(maxS, 100f * maxW / Math.max(1f, w100)) * f;
+    if (!dibuja) return size;
+    float w = 0;
+    p.setTextSize(size);
+    for (Tr t : tr) { p.setFakeBoldText(t.neg); w += p.measureText(t.s); }
+    float x = cx - w / 2f;
+    Paint.FontMetrics fm = p.getFontMetrics();
+    float y = cy - (fm.ascent + fm.descent) / 2f;
+    for (Tr t : tr) { p.setFakeBoldText(t.neg); p.setColor(t.col); cv.drawText(t.s, x, y, p); x += p.measureText(t.s); }
+    return size;
+  }
+
+  static void textos(Canvas cv, int W, int H, String d, String pasos, String km, String kcal, int acento, int texto, float f) {
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    if (d.equals("b")) {
+      float sP = cabe(p, true, pasos, W * .8f, H * .46f) * f, sL = cabe(p, false, "\uD83D\uDC5F pasos hoy", W * .7f, H * .16f) * f;
+      Tr[] fila = { new Tr(km, acento, true), new Tr(" km    ", texto, false), new Tr(kcal, acento, true), new Tr(" kcal", texto, false) };
+      float sF = linea(cv, p, fila, 0, 0, W * .88f, H * .2f, f, false);
+      float tot = sP * 1.05f + sL * 1.15f + sF * 1.2f, top = (H - tot) / 2f;
+      centro(cv, p, pasos, W / 2f, top + sP * .52f, sP, acento, true);
+      centro(cv, p, "\uD83D\uDC5F pasos hoy", W / 2f, top + sP * 1.05f + sL * .55f, sL, texto, false);
+      linea(cv, p, fila, W / 2f, top + sP * 1.05f + sL * 1.15f + sF * .6f, W * .88f, H * .2f, f, true);
+    } else if (d.equals("c")) {
+      Tr[] l = { new Tr(pasos, acento, true), new Tr(" \uD83D\uDC5F   ", texto, false), new Tr(km, acento, true), new Tr(" km   ", texto, false), new Tr(kcal, acento, true), new Tr(" kcal", texto, false) };
+      linea(cv, p, l, W / 2f, H / 2f, W * .92f, H * .5f, f, true);
+    } else if (d.equals("d")) {
+      Tr[] l = { new Tr("\uD83D\uDC5F ", texto, false), new Tr(pasos, acento, true) };
+      linea(cv, p, l, W / 2f, H / 2f, W * .9f, H * .52f, f, true);
+    } else {
+      String[] n = { pasos, km, kcal }, e = { "\uD83D\uDC5F pasos", "\uD83D\uDCCF km", "\uD83D\uDD25 kcal" };
+      float colW = W / 3f, sN = 1e9f, sL = 1e9f;
+      for (int i = 0; i < 3; i++) { sN = Math.min(sN, cabe(p, true, n[i], colW * .88f, H * .42f)); sL = Math.min(sL, cabe(p, false, e[i], colW * .92f, H * .2f)); }
+      sN *= f; sL = Math.min(sL * f, sN * .55f);
+      float tot = sN * 1.05f + sL * 1.15f, top = (H - tot) / 2f;
+      for (int i = 0; i < 3; i++) {
+        centro(cv, p, n[i], colW * (i + .5f), top + sN * .52f, sN, acento, true);
+        centro(cv, p, e[i], colW * (i + .5f), top + sN * 1.05f + sL * .58f, sL, texto, false);
+      }
+    }
+  }
+
+  /* tamaños: pequeño / normal / grande (se calculan sobre lo máximo que cabe, así siempre se nota el cambio) */
+  static float factor(String t) { return t.equals("p") ? .62f : t.equals("g") ? 1f : .8f; }
 
   static void pinta(Context c) {
     AppWidgetManager m = AppWidgetManager.getInstance(c);
-    int[] ids = m.getAppWidgetIds(new ComponentName(c, WidgetPasos.class));
-    if (ids.length == 0) return;
+    Class<?>[] tipos = { WidgetPasos.class, WidgetPasosMini.class, WidgetPasosGrande.class };
     SharedPreferences p = Pasos.pref(c);
     String hoy = Pasos.hoy();
     long pasos = hoy.equals(p.getString("pdia", "")) ? p.getLong("pult", 0) : 0;
@@ -61,42 +123,38 @@ public class WidgetPasos extends AppWidgetProvider {
     boolean extraHoy = hoy.equals(p.getString("wdia", ""));
     float km = pasos * altura * 0.415f / 100000f, kcal = km * peso * 0.55f;
     if (extraHoy) { km += p.getFloat("wkm", 0); kcal += p.getFloat("wkcal", 0); }
-    String d = p.getString("wdis", "a");
-    int layout = d.equals("b") ? R.layout.widget_b : d.equals("c") ? R.layout.widget_c : d.equals("d") ? R.layout.widget_d : R.layout.widget_a;
-    String tam = p.getString("wtam", "n");
-    float fTam = tam.equals("p") ? .8f : tam.equals("g") ? 1.2f : 1f;
+    String dElegido = p.getString("wdis", "a");
+    float f = factor(p.getString("wtam", "n"));
     int fondo = color(p.getString("wfondo", "#141414"), 0xFF141414), texto = color(p.getString("wtexto", "#FFFFFF"), 0xFFFFFFFF),
         acento = color(p.getString("wacento", "#CCFF44"), 0xFFCCFF44);
     int alfa = Math.max(0, Math.min(255, p.getInt("walfa", 100) * 255 / 100));
-    Intent abrir = new Intent(c, MainActivity.class);
-    PendingIntent pi = PendingIntent.getActivity(c, 30, abrir, PendingIntent.FLAG_IMMUTABLE);
+    PendingIntent pi = PendingIntent.getActivity(c, 30, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
     String f2s = p.getString("wfondo2", ""), dec = p.getString("wdec", "n");
     int fondo2 = f2s.isEmpty() ? fondo : color(f2s, fondo);
     float dens = c.getResources().getDisplayMetrics().density;
-    for (int id : ids) {
-      RemoteViews v = new RemoteViews(c.getPackageName(), layout);
-      Bundle op = m.getAppWidgetOptions(id);
-      int wd = op.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), hd = op.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110);
-      int bw = Math.max(200, Math.min(720, Math.round(wd * dens))), bh = Math.max(80, Math.min(480, Math.round(hd * dens)));
-      if (bw * bh > 720 * 480) bh = 480;
-      float refW = d.equals("b") ? 170f : d.equals("d") ? 110f : 250f, refH = d.equals("b") ? 110f : d.equals("c") ? 40f : d.equals("d") ? 44f : 80f;
-      float es = Math.max(.45f, Math.min(1.25f, Math.min(wd / refW, hd / refH))) * fTam;
-      v.setImageViewBitmap(R.id.bg, fondo(bw, bh, fondo, fondo2, dec, acento));
-      v.setInt(R.id.bg, "setImageAlpha", alfa);
-      v.setTextViewText(R.id.tvPasos, String.format(new Locale("es", "ES"), "%,d", pasos));
-      boolean solo = d.equals("d");
-      if (!solo) {
-        v.setTextViewText(R.id.tvKm, String.format(new Locale("es", "ES"), "%.1f", km));
-        v.setTextViewText(R.id.tvKcal, String.valueOf(Math.round(kcal)));
+    Locale es = new Locale("es", "ES");
+    String sPasos = String.format(es, "%,d", pasos), sKm = String.format(es, "%.1f", km), sKcal = String.valueOf(Math.round(kcal));
+    for (Class<?> tipo : tipos) {
+      int[] ids = m.getAppWidgetIds(new ComponentName(c, tipo));
+      for (int id : ids) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_img);
+        Bundle op = m.getAppWidgetOptions(id);
+        int wd = op.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), hd = op.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 80);
+        float bw = Math.max(60f, wd * dens), bh = Math.max(60f, hd * dens);
+        float esc = Math.min(1f, Math.min(720f / bw, 480f / bh));
+        int W = Math.max(40, Math.round(bw * esc)), H = Math.max(40, Math.round(bh * esc));
+        String d = tipo == WidgetPasosMini.class ? "d" : dElegido;
+        if (tipo != WidgetPasosMini.class && W < H * 1.35f && !d.equals("b")) d = "d";   // casi cuadrado: solo pasos
+        Bitmap fb = fondo(W, H, fondo, fondo2, dec, acento), b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        Paint ap = new Paint(Paint.ANTI_ALIAS_FLAG); ap.setAlpha(alfa);   // la opacidad es solo del fondo; el texto siempre se ve
+        cv.drawBitmap(fb, 0, 0, ap);
+        fb.recycle();
+        textos(cv, W, H, d, sPasos, sKm, sKcal, acento, texto, f);
+        v.setImageViewBitmap(R.id.bg, b);
+        v.setOnClickPendingIntent(R.id.raiz, pi);
+        m.updateAppWidget(id, v);
       }
-      for (int t : solo ? new int[]{R.id.tvPasos} : new int[]{R.id.tvPasos, R.id.tvKm, R.id.tvKcal}) v.setTextColor(t, acento);
-      for (int t : solo ? new int[]{R.id.lblPasos} : new int[]{R.id.lblPasos, R.id.lblKm, R.id.lblKcal}) v.setTextColor(t, texto);
-      if (d.equals("b")) { tam(v, R.id.tvPasos, 40 * es); tam(v, R.id.tvKm, 17 * es); tam(v, R.id.tvKcal, 17 * es); tam(v, R.id.lblPasos, 13 * es); tam(v, R.id.lblKm, 12 * es); tam(v, R.id.lblKcal, 12 * es); }
-      else if (d.equals("c")) { tam(v, R.id.tvPasos, 17 * es); tam(v, R.id.tvKm, 17 * es); tam(v, R.id.tvKcal, 17 * es); tam(v, R.id.lblPasos, 11 * es); tam(v, R.id.lblKm, 11 * es); tam(v, R.id.lblKcal, 11 * es); }
-      else if (d.equals("d")) { tam(v, R.id.tvPasos, 26 * es); tam(v, R.id.lblPasos, 14 * es); }
-      else { tam(v, R.id.tvPasos, 24 * es); tam(v, R.id.tvKm, 24 * es); tam(v, R.id.tvKcal, 24 * es); tam(v, R.id.lblPasos, 12 * es); tam(v, R.id.lblKm, 12 * es); tam(v, R.id.lblKcal, 12 * es); }
-      v.setOnClickPendingIntent(R.id.raiz, pi);
-      m.updateAppWidget(id, v);
     }
   }
 
